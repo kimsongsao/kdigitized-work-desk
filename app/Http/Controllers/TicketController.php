@@ -9,6 +9,8 @@ use App\Http\Requests\ListTicketsRequest;
 use App\Http\Requests\StoreTicketRequest;
 use App\Http\Requests\UpdateTicketRequest;
 use App\Models\Category;
+use App\Models\Project;
+use App\Models\Task;
 use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\User;
@@ -98,6 +100,7 @@ class TicketController extends Controller
             : collect();
 
         $needsAgents = $user->can('assign', $ticket) || $user->can('escalate', $ticket);
+        $canUseProjects = $user->can('viewAny', Project::class);
 
         return view('tickets.show', [
             'ticket' => $ticket,
@@ -107,6 +110,8 @@ class TicketController extends Controller
             'categories' => $user->can('update', $ticket) ? Category::orderBy('name')->get() : collect(),
             'agents' => $needsAgents ? User::assignable()->with('teams')->orderBy('name')->get() : collect(),
             'teams' => $user->can('assign', $ticket) ? $this->teamsFor($user) : collect(),
+            'linkedTasks' => $canUseProjects ? $ticket->tasks()->with(['project', 'assignee'])->get()->filter(fn (Task $task) => $user->can('view', $task->project)) : collect(),
+            'taskProjects' => $canUseProjects ? Project::visibleTo($user)->open()->orderBy('name')->limit(15)->get()->filter(fn (Project $project) => $user->can('work', $project)) : collect(),
         ]);
     }
 

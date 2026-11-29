@@ -36,6 +36,6 @@ class RegisterController extends Controller
         $request->session()->regenerate();
 
         return redirect()->route('organization.edit')
-            ->with('status', __('Welcome! Your help desk is ready. Invite your team to get started.'));
+            ->with('status', __('Welcome! Your workspace is ready. Invite your team to get started.'));
     }
 }

@@ -9,13 +9,19 @@ use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\MilestoneController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrganizationSettingsController;
 use App\Http\Controllers\Platform\OrganizationController as PlatformOrganizationController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ProjectBoardController;
+use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\ProjectStatusController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SlaPolicyController;
+use App\Http\Controllers\TaskCommentController;
+use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\TicketAttachmentController;
 use App\Http\Controllers\TicketCommentController;
@@ -51,6 +57,14 @@ Route::middleware(['auth', 'active', 'tenant'])->group(function () {
     Route::post('/tickets/{ticket}/escalations', [TicketEscalationController::class, 'store'])->name('tickets.escalations.store');
 
     Route::get('/attachments/{attachment}', [TicketAttachmentController::class, 'show'])->name('attachments.show');
+
+    Route::resource('projects', ProjectController::class);
+    Route::patch('/projects/{project}/status', [ProjectStatusController::class, 'update'])->name('projects.status.update');
+    Route::get('/projects/{project}/board', [ProjectBoardController::class, 'show'])->name('projects.board');
+    Route::patch('/projects/{project}/board', [ProjectBoardController::class, 'update'])->name('projects.board.update');
+    Route::resource('projects.milestones', MilestoneController::class)->shallow()->only(['index', 'store', 'update', 'destroy']);
+    Route::resource('projects.tasks', TaskController::class)->shallow();
+    Route::post('/tasks/{task}/comments', [TaskCommentController::class, 'store'])->name('tasks.comments.store');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');

@@ -21,12 +21,14 @@ class DefaultRoles
         $staff = [
             Permission::TicketsViewAll, Permission::TicketsCreate, Permission::TicketsManage, Permission::TicketsAssign,
             Permission::TicketsWork, Permission::TicketsCommentInternal, Permission::TicketsEscalate, Permission::ApiAccess,
+            Permission::ProjectsView,
         ];
 
         return [
-            ['name' => 'Administrator', 'slug' => Role::AdministratorSlug, 'description' => 'Full access to every part of the help desk.', 'permissions' => []],
+            ['name' => 'Administrator', 'slug' => Role::AdministratorSlug, 'description' => 'Full access to every part of the workspace.', 'permissions' => []],
             ['name' => 'Supervisor', 'slug' => 'supervisor', 'description' => 'Leads the support team, receives escalations and configures SLAs and workflows.', 'permissions' => [
                 ...$staff, Permission::ReportsView, Permission::SlaManage, Permission::WorkflowsManage, Permission::CategoriesManage, Permission::TeamsManage,
+                Permission::ProjectsManage,
             ]],
             ['name' => 'Support Agent', 'slug' => 'agent', 'description' => 'Works and resolves tickets.', 'permissions' => $staff],
             ['name' => 'Requester', 'slug' => 'requester', 'description' => 'Employees who submit tickets.', 'permissions' => [Permission::TicketsCreate, Permission::ApiAccess]],

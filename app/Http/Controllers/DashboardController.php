@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\Feature;
 use App\Enums\TicketStatus;
 use App\Models\Category;
+use App\Models\Project;
 use App\Models\Ticket;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -55,6 +56,17 @@ class DashboardController extends Controller
             ? collect()
             : $user->requestedTickets()->active()->with(['assignee', 'category'])->latest()->limit(5)->get();
 
+        $myTasks = $user->can('viewAny', Project::class)
+            ? $user->assignedTasks()
+                ->open()
+                ->whereHas('project', fn ($query) => $query->open())
+                ->with('project')
+                ->orderByRaw('due_date is null')
+                ->orderBy('due_date')
+                ->limit(6)
+                ->get()
+            : null;
+
         return view('dashboard', [
             'openRequests' => $openRequests,
             'categories' => $user->can('tickets.create') ? Category::orderBy('name')->get() : collect(),
@@ -65,6 +77,7 @@ class DashboardController extends Controller
             'teamQueue' => $teamQueue,
             'isInTeam' => $user->teams()->exists(),
             'slaCounts' => $slaCounts,
+            'myTasks' => $myTasks,
         ]);
     }
 }

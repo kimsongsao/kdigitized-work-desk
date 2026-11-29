@@ -103,6 +103,6 @@ class LoginWithSocialAccount
         }
 
         return Organization::forEmailDomain($verifiedEmail)
-            ?? throw new SocialLoginException(__('We could not find your company. Ask your administrator for your help desk join link, or create a workspace for your company.'));
+            ?? throw new SocialLoginException(__('We could not find your company. Ask your administrator for your workspace join link, or create a workspace for your company.'));
     }
 }

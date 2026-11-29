@@ -121,6 +121,37 @@
         </div>
     @endif
 
+    @if ($myTasks !== null)
+        <div class="card mt-3">
+            <div class="card-header">
+                <div>
+                    <h3 class="card-title">{{ __('My project tasks') }}</h3>
+                    <div class="card-subtitle">{{ __('Open tasks assigned to you, earliest due date first') }}</div>
+                </div>
+                <div class="card-actions"><a href="{{ route('projects.index', ['filter' => 'mine']) }}" class="btn btn-sm">{{ __('My projects') }}</a></div>
+            </div>
+            <div class="list-group list-group-flush list-group-hoverable">
+                @forelse ($myTasks as $task)
+                    <a href="{{ route('tasks.show', $task) }}" class="list-group-item list-group-item-action">
+                        <div class="row align-items-center g-3">
+                            <div class="col-auto"><span class="avatar avatar-sm bg-{{ $task->project->color }}-lt"><i class="ti {{ $task->status->icon() }}"></i></span></div>
+                            <div class="col text-truncate">
+                                <div class="fw-medium text-truncate">{{ $task->title }}</div>
+                                <div class="text-secondary small text-truncate">{{ $task->project->name }} · {{ $task->status->label() }}</div>
+                            </div>
+                            <div class="col-auto d-flex gap-1">
+                                <x-badge :value="$task->priority" />
+                                <x-due-date :date="$task->due_date" :overdue="$task->isOverdue()" />
+                            </div>
+                        </div>
+                    </a>
+                @empty
+                    <x-empty-state icon="ti-checks" :title="__('No open tasks')" :subtitle="__('Tasks assigned to you in projects will show up here.')" class="py-4" />
+                @endforelse
+            </div>
+        </div>
+    @endif
+
     @unless ($user->isStaff())
         <div class="card mt-3">
             <div class="card-header">

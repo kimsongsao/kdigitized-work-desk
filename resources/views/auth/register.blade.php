@@ -1,5 +1,5 @@
 <x-layouts.guest :title="__('Create your workspace')">
-    <h1 class="h1 mb-1">{{ __('Create your help desk') }}</h1>
+    <h1 class="h1 mb-1">{{ __('Create your workspace') }}</h1>
     <p class="text-secondary mb-4">{{ __('Free for small teams. Set up in under a minute, no credit card needed.') }}</p>
 
     <form method="POST" action="{{ route('register') }}" novalidate>
@@ -66,7 +66,7 @@
             <x-field-error name="password" class="mt-n2 mb-3" />
         </div>
 
-        <button type="submit" class="btn btn-primary btn-lg w-100 mt-2">{{ __('Create my help desk') }} <i class="ti ti-arrow-right icon ms-1"></i></button>
+        <button type="submit" class="btn btn-primary btn-lg w-100 mt-2">{{ __('Create my workspace') }} <i class="ti ti-arrow-right icon ms-1"></i></button>
     </form>
 
     <x-slot:footer>

@@ -13,6 +13,8 @@ enum Permission: string
     case TicketsEscalate = 'tickets.escalate';
     case TicketsDelete = 'tickets.delete';
     case ReportsView = 'reports.view';
+    case ProjectsView = 'projects.view';
+    case ProjectsManage = 'projects.manage';
     case SlaManage = 'sla.manage';
     case WorkflowsManage = 'workflows.manage';
     case CategoriesManage = 'categories.manage';
@@ -37,6 +39,8 @@ enum Permission: string
             self::TicketsEscalate => 'Escalate tickets',
             self::TicketsDelete => 'Delete tickets',
             self::ReportsView => 'View reports',
+            self::ProjectsView => 'Work on the projects they are a member of',
+            self::ProjectsManage => 'Create and manage all projects',
             self::SlaManage => 'Manage SLA policies',
             self::WorkflowsManage => 'Manage workflows',
             self::CategoriesManage => 'Manage categories',
@@ -55,6 +59,7 @@ enum Permission: string
     {
         return match ($this) {
             self::ReportsView => 'Reports',
+            self::ProjectsView, self::ProjectsManage => 'Projects',
             self::SlaManage, self::WorkflowsManage, self::CategoriesManage, self::TeamsManage => 'Configuration',
             self::UsersManage, self::RolesManage, self::OrganizationManage, self::ApiAccess => 'Administration',
             default => 'Tickets',

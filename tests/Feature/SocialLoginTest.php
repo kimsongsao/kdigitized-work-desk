@@ -162,7 +162,7 @@ test('new social users without a company to join are turned away', function () {
     Socialite::fake('google', (new SocialiteUser)->setRaw(['email_verified' => true])->map(['id' => 'g-5', 'name' => 'Stranger', 'email' => 'stranger@unknown.test']));
 
     $this->get(route('social.callback', 'google'))
-        ->assertSessionHasErrors(['social' => 'We could not find your company. Ask your administrator for your help desk join link, or create a workspace for your company.']);
+        ->assertSessionHasErrors(['social' => 'We could not find your company. Ask your administrator for your workspace join link, or create a workspace for your company.']);
 
     $this->assertGuest();
     expect(User::withoutGlobalScopes()->where('email', 'stranger@unknown.test')->exists())->toBeFalse();

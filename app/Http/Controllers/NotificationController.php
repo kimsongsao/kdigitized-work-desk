@@ -19,16 +19,18 @@ class NotificationController extends Controller
     }
 
     /**
-     * Mark the notification as read and open the ticket it refers to.
+     * Mark the notification as read and open the ticket or task it refers to.
      */
     public function show(Request $request, string $notification): RedirectResponse
     {
         $notification = $request->user()->notifications()->findOrFail($notification);
         $notification->markAsRead();
 
-        return isset($notification->data['ticket_id'])
-            ? redirect()->route('tickets.show', $notification->data['ticket_id'])
-            : redirect()->route('notifications.index');
+        return match (true) {
+            isset($notification->data['ticket_id']) => redirect()->route('tickets.show', $notification->data['ticket_id']),
+            isset($notification->data['task_id']) => redirect()->route('tasks.show', $notification->data['task_id']),
+            default => redirect()->route('notifications.index'),
+        };
     }
 
     /**

@@ -185,6 +185,16 @@ class Ticket extends Model
     }
 
     /**
+     * Get the project tasks raised for the ticket.
+     *
+     * @return HasMany<Task, $this>
+     */
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(Task::class);
+    }
+
+    /**
      * Get the human friendly ticket reference, e.g. "HD-00042".
      *
      * @return Attribute<string, never>

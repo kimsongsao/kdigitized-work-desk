@@ -114,6 +114,26 @@ class User extends Authenticatable implements HasLocalePreference
     }
 
     /**
+     * Get the projects the user is a member of.
+     *
+     * @return BelongsToMany<Project, $this>
+     */
+    public function projects(): BelongsToMany
+    {
+        return $this->belongsToMany(Project::class)->withTimestamps();
+    }
+
+    /**
+     * Get the project tasks assigned to the user.
+     *
+     * @return HasMany<Task, $this>
+     */
+    public function assignedTasks(): HasMany
+    {
+        return $this->hasMany(Task::class, 'assignee_id');
+    }
+
+    /**
      * Get the Google, Facebook and Telegram accounts linked to the user.
      *
      * @return HasMany<SocialAccount, $this>
@@ -201,6 +221,18 @@ class User extends Authenticatable implements HasLocalePreference
         $query->where('is_active', true)->whereHas('role', fn (Builder $query) => $query
             ->where('slug', Role::AdministratorSlug)
             ->orWhereJsonContains('permissions', Permission::TicketsWork->value));
+    }
+
+    /**
+     * Scope the query to active users that can be added to projects.
+     */
+    #[Scope]
+    protected function projectEligible(Builder $query): void
+    {
+        $query->where('is_active', true)->whereHas('role', fn (Builder $query) => $query
+            ->where('slug', Role::AdministratorSlug)
+            ->orWhereJsonContains('permissions', Permission::ProjectsView->value)
+            ->orWhereJsonContains('permissions', Permission::ProjectsManage->value));
     }
 
     /**

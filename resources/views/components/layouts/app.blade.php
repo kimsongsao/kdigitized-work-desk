@@ -126,6 +126,14 @@
                                         <span class="nav-link-title">{{ auth()->user()->can('tickets.view_all') ? __('Tickets') : __('My tickets') }}</span>
                                     </a>
                                 </li>
+                                @can('viewAny', App\Models\Project::class)
+                                    <li @class(['nav-item', 'active' => request()->routeIs('projects.*', 'tasks.*', 'milestones.*')])>
+                                        <a class="nav-link" href="{{ route('projects.index') }}">
+                                            <span class="nav-link-icon"><i class="ti ti-briefcase icon"></i></span>
+                                            <span class="nav-link-title">{{ __('Projects') }}</span>
+                                        </a>
+                                    </li>
+                                @endcan
                                 @can('reports.view')
                                     <li @class(['nav-item', 'active' => request()->routeIs('reports.*')])>
                                         <a class="nav-link" href="{{ route('reports.index') }}">

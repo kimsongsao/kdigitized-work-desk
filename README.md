@@ -1,6 +1,6 @@
-# HelpDesk
+# WorkDesk
 
-A multi-tenant help desk for companies of every size, from a small café answering customer questions to an enterprise IT, HR or facilities department. Each company gets its own isolated workspace with tickets, SLAs, workflow automation, reports and an API, in **English and Khmer**.
+A multi-tenant help desk and project management app for companies of every size, from a small café answering customer questions to an enterprise IT, HR or software team. Each company gets its own isolated workspace with tickets, SLAs, workflow automation, projects with task boards, reports and an API, in **English and Khmer**.
 
 Built by [Kdigitized Solutions](https://kdigitized.com).
 
@@ -35,6 +35,16 @@ Built by [Kdigitized Solutions](https://kdigitized.com).
 - One-click agent actions: *Assign to me*, *Start working*, *Put on hold*, *Mark resolved*, *Reopen*.
 - Activity timeline for every change.
 
+### Projects and tasks
+
+- **Projects** with an owner, team, members, colour, start and due dates, and a status (Planning → Active → On Hold → Completed / Cancelled) with enforced transitions.
+- **Milestones** that track progress from their tasks and flag when they are overdue.
+- **Tasks** with an assignee, priority, due date and discussion, shown as a list or on a drag-and-drop **Kanban board** (To Do, In Progress, In Review, Done).
+- Turn a help desk **ticket into a task**: create a task from the ticket page and both stay linked.
+- Progress bars and overdue counts for every project and milestone, plus *My project tasks* on the dashboard.
+- Assignees are notified in-app and by email.
+- Two permissions: *Work on the projects they are a member of* and *Create and manage all projects*. Projects are available on every plan.
+
 ### Service levels and escalation
 
 - SLA policies by priority and/or category, with first response and resolution targets.
@@ -66,7 +76,7 @@ Built by [Kdigitized Solutions](https://kdigitized.com).
 - Self-service company sign-up with a starting template: General, IT support, Customer service, HR or Facilities.
 - Employees join through the company's join link or an allowed email domain.
 - Sign in with email and password, **Google**, **Facebook** or **Telegram**.
-- Roles with 17 fine-grained permissions, editable per company.
+- Roles with 19 fine-grained permissions, editable per company.
 - Self-service profile: name, email, department, language, time zone, profile photo (with cropping), password, and connected social accounts.
 - Platform console for the operator: every company, plan changes, suspension, onboarding.
 
@@ -86,6 +96,7 @@ Plans are enforced in the app. There is no payment integration yet; the platform
 |---|:---:|:---:|:---:|
 | Support agents | 3 | 25 | Unlimited |
 | Tickets, attachments, voice, knowledge base | ✓ | ✓ | ✓ |
+| Projects, milestones & task boards | ✓ | ✓ | ✓ |
 | SLA policies & escalation | | ✓ | ✓ |
 | Workflow automation | | ✓ | ✓ |
 | Reports & analytics | | ✓ | ✓ |
@@ -122,8 +133,8 @@ Features outside a company's plan are hidden from the menu, and their pages and 
 ### Install
 
 ```bash
-git clone <repository-url> helpdesk
-cd helpdesk
+git clone <repository-url> workdesk
+cd workdesk
 
 composer install
 npm install
@@ -179,9 +190,12 @@ The seeder creates three companies. Every password is `password`.
 | `admin@example.com` | Acme Corporation | Enterprise | Administrator |
 | `supervisor@example.com` | Acme Corporation | Enterprise | Supervisor |
 | `agent@example.com` | Acme Corporation | Enterprise | Support Agent |
+| `dev@example.com`, `dev2@example.com`, `qa@example.com` | Acme Corporation | Enterprise | Support Agent (Software Engineering team) |
 | `test@example.com` | Acme Corporation | Enterprise | Requester |
 | `cafe@example.com` | Sunrise Café | Free | Administrator |
 | `staff@example.com` | Sunrise Café | Free | Support Agent |
+
+Acme Corporation also gets four sample software projects (Customer Portal v2, CI/CD Pipeline Migration, Mobile Help Desk App, API Security Hardening) with milestones, tasks in every board column and comments.
 
 Reset the demo data at any time with `php artisan migrate:fresh --seed`.
 
@@ -273,9 +287,10 @@ One database is shared by all companies; every company-owned table has an `organ
 | Social sign-in | `app/Actions/Auth`, `app/Services/Auth` |
 | SLA calendars, pausing, breach monitor | `app/Services/Sla` |
 | Workflow engine | `app/Services/Workflows/WorkflowEngine.php` |
+| Projects, milestones and tasks | `app/Models/Project.php`, `app/Policies/ProjectPolicy.php`, `app/Http/Controllers/Project*`, `Task*`, `MilestoneController.php` |
 | Reports | `app/Services/Reports/HelpDeskReport.php` |
 | Ticket changes (keeps SLA, activity log and notifications in sync) | `app/Services/TicketUpdater.php` |
-| Permissions, plans, templates and statuses | `app/Enums` |
+| Permissions, plans, templates, ticket, project and task statuses | `app/Enums` |
 
 Changes made by a workflow never trigger other workflows, so rules cannot loop.
 
@@ -371,6 +386,7 @@ vendor/bin/pint
 - [x] Multi-tenancy, plans, platform console
 - [x] Departments and agent teams (team queues, routing, team reports)
 - [x] Local time zones
+- [x] Projects, milestones and Kanban task boards linked to tickets
 - [ ] Audit log and full data export
 - [ ] Email to ticket and knowledge base
 - [ ] Enterprise SSO (Microsoft Entra ID, SAML 2.0)

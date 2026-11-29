@@ -41,8 +41,8 @@
 
             <div class="col-lg-6 col-xl-7 d-none d-lg-flex auth-cover">
                 <div class="auth-cover-content">
-                    <span class="badge bg-white-lt text-white mb-4"><i class="ti ti-sparkles me-1"></i> {{ __('Support made simple') }}</span>
-                    <h1 class="display-6 fw-bold text-white mb-3">{{ __('Get help fast, from the right team.') }}</h1>
+                    <span class="badge bg-white-lt text-white mb-4"><i class="ti ti-sparkles me-1"></i> {{ __('Support and projects, together') }}</span>
+                    <h1 class="display-6 fw-bold text-white mb-3">{{ __('Resolve requests and deliver projects in one place.') }}</h1>
                     <p class="text-white opacity-75 fs-3 mb-5">{{ __('Report a problem in seconds and follow every step until it is fixed.') }}</p>
 
                     <div class="d-grid gap-3 mb-5">

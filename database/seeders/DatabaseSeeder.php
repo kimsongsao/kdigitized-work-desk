@@ -88,7 +88,7 @@ class DatabaseSeeder extends Seeder
                 ->push(User::factory()->create(['name' => 'Test User', 'email' => 'test@example.com']))
                 ->each(fn (User $user) => $user->update(['department_id' => $businessDepartments->random()->id]));
 
-            $this->call([SlaPolicySeeder::class, WorkflowSeeder::class]);
+            $this->call([SlaPolicySeeder::class, WorkflowSeeder::class, ProjectSeeder::class]);
 
             $this->seedTickets($requesters, $agents, $admin, [
                 'Laptop will not boot', 'VPN keeps disconnecting', 'Need access to the finance share',

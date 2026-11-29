@@ -342,6 +342,41 @@
                     </div>
                 </div>
             @endif
+
+            @if ($linkedTasks->isNotEmpty() || $taskProjects->isNotEmpty())
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <h3 class="card-title">{{ __('Project tasks') }}</h3>
+                        @if ($taskProjects->isNotEmpty())
+                            <div class="card-actions dropdown">
+                                <button type="button" class="btn btn-sm" data-bs-toggle="dropdown"><i class="ti ti-plus icon"></i> {{ __('Create task') }}</button>
+                                <div class="dropdown-menu dropdown-menu-end">
+                                    <span class="dropdown-header">{{ __('Add to project') }}</span>
+                                    @foreach ($taskProjects as $taskProject)
+                                        <a href="{{ route('projects.tasks.create', [$taskProject, 'ticket' => $ticket->id]) }}" class="dropdown-item"><span class="badge bg-{{ $taskProject->color }} me-2"></span>{{ $taskProject->name }}</a>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
+                    </div>
+                    <div class="list-group list-group-flush">
+                        @forelse ($linkedTasks as $task)
+                            <a href="{{ route('tasks.show', $task) }}" class="list-group-item list-group-item-action">
+                                <div class="d-flex align-items-center gap-2">
+                                    <i class="ti {{ $task->status->icon() }} text-{{ $task->status->color() }}"></i>
+                                    <div class="flex-fill text-truncate">
+                                        <div class="text-truncate">{{ $task->title }}</div>
+                                        <div class="text-secondary small text-truncate">{{ $task->project->name }} · {{ $task->status->label() }}</div>
+                                    </div>
+                                    @if ($task->assignee)<x-avatar :user="$task->assignee" size="xs" />@endif
+                                </div>
+                            </a>
+                        @empty
+                            <div class="list-group-item text-secondary small">{{ __('Turn this ticket into project work when it needs more than a quick fix.') }}</div>
+                        @endforelse
+                    </div>
+                </div>
+            @endif
         </div>
     </div>
 

@@ -45,6 +45,13 @@ document.addEventListener('click', (event) => {
 });
 
 /**
+ * Submit filter forms marked with data-auto-submit as soon as one of their fields changes.
+ */
+document.querySelectorAll('form[data-auto-submit]').forEach((form) => {
+    form.addEventListener('change', () => form.requestSubmit());
+});
+
+/**
  * Light / dark theme toggle, remembered per browser.
  */
 document.querySelectorAll('[data-theme-toggle]').forEach((button) => {

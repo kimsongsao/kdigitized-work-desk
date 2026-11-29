@@ -36,7 +36,7 @@
 
     <x-slot:footer>
         <div class="text-center text-secondary mt-4">
-            {{ __('New to :app?', ['app' => config('app.name')]) }} <a href="{{ route('register') }}" class="fw-medium">{{ __('Create a help desk for your company') }}</a>
+            {{ __('New to :app?', ['app' => config('app.name')]) }} <a href="{{ route('register') }}" class="fw-medium">{{ __('Create a workspace for your company') }}</a>
         </div>
     </x-slot:footer>
 </x-layouts.guest>
