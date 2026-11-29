@@ -28,7 +28,13 @@ if (board) {
 
     const refreshCounts = () => {
         board.querySelectorAll('.task-board-column').forEach((section) => {
-            section.querySelector('[data-column-count]').textContent = section.querySelectorAll('.task-card').length;
+            const cards = [...section.querySelectorAll('.task-card')];
+            const points = cards.reduce((total, card) => total + Number(card.dataset.points || 0), 0);
+            const pointsLabel = section.querySelector('[data-column-points]');
+
+            section.querySelector('[data-column-count]').textContent = cards.length;
+            pointsLabel.hidden = points === 0;
+            pointsLabel.textContent = pointsLabel.textContent.replace(/^\d+/, points);
         });
     };
 
@@ -80,7 +86,7 @@ if (board) {
         if (after) {
             column.insertBefore(dragged, after);
         } else {
-            column.insertBefore(dragged, column.querySelector('.task-board-empty'));
+            column.insertBefore(dragged, column.querySelector('.task-board-empty, .task-board-no-match'));
         }
     });
 
@@ -116,5 +122,50 @@ if (board) {
         dragged = null;
         sourceColumn = null;
         originalNext = null;
+    });
+}
+
+/**
+ * Instant search: hide the cards whose title and assignee don't match what is typed. Press "/" to jump to the box.
+ */
+const search = document.querySelector('[data-board-search]');
+const boardRoot = document.querySelector('[data-board-root]');
+
+if (search && boardRoot) {
+    const filter = () => {
+        const terms = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+
+        boardRoot.querySelectorAll('[data-column]').forEach((column) => {
+            const cards = [...column.querySelectorAll('.task-card')];
+            let visible = 0;
+
+            cards.forEach((card) => {
+                const matches = terms.every((term) => card.dataset.search.includes(term));
+                card.hidden = !matches;
+                visible += matches ? 1 : 0;
+            });
+
+            column.querySelector('.task-board-no-match').hidden = terms.length === 0 || cards.length === 0 || visible > 0;
+        });
+    };
+
+    search.addEventListener('input', filter);
+    search.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            search.value = '';
+            filter();
+        } else if (event.key === 'Enter') {
+            event.preventDefault();
+        }
+    });
+
+    // The filter form submits on change; typing in the search box must not reload the page.
+    search.addEventListener('change', (event) => event.stopPropagation());
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === '/' && !event.target.closest('input, textarea, select, [contenteditable]')) {
+            event.preventDefault();
+            search.focus();
+        }
     });
 }

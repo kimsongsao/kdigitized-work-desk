@@ -71,10 +71,17 @@
                             </select>
                             <x-field-error name="milestone_id" />
                         </div>
-                        <div class="mb-3">
-                            <label class="form-label" for="due_date">{{ __('Due date') }}</label>
-                            <input id="due_date" name="due_date" type="date" value="{{ old('due_date', $task->due_date?->toDateString()) }}" @class(['form-control', 'is-invalid' => $errors->has('due_date')])>
-                            <x-field-error name="due_date" />
+                        <div class="row g-2 mb-3">
+                            <div class="col-7">
+                                <label class="form-label" for="due_date">{{ __('Due date') }}</label>
+                                <input id="due_date" name="due_date" type="date" value="{{ old('due_date', $task->due_date?->toDateString()) }}" @class(['form-control', 'is-invalid' => $errors->has('due_date')])>
+                                <x-field-error name="due_date" />
+                            </div>
+                            <div class="col-5">
+                                <label class="form-label" for="story_points">{{ __('Story points') }}</label>
+                                <input id="story_points" name="story_points" type="number" min="0" max="100" inputmode="numeric" value="{{ old('story_points', $task->story_points) }}" placeholder="—" @class(['form-control', 'is-invalid' => $errors->has('story_points')])>
+                                <x-field-error name="story_points" />
+                            </div>
                         </div>
                         <div>
                             <label class="form-label" for="ticket">{{ __('Related ticket') }} <span class="form-label-description">{{ __('Optional') }}</span></label>

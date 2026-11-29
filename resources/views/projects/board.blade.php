@@ -9,6 +9,10 @@
     </x-slot:header>
 
     <form method="GET" action="{{ route('projects.board', $project) }}" class="d-flex flex-wrap align-items-center gap-2 mb-3" data-auto-submit>
+        <div class="input-icon task-board-search">
+            <span class="input-icon-addon"><i class="ti ti-search"></i></span>
+            <input type="search" class="form-control" placeholder="{{ __('Find a task…') }}" aria-label="{{ __('Find a task') }}" data-board-search autocomplete="off">
+        </div>
         <select name="assignee" class="form-select w-auto" aria-label="{{ __('Assignee') }}">
             <option value="">{{ __('Everyone') }}</option>
             <option value="me" @selected($filters['assignee'] === 'me')>{{ __('Assigned to me') }}</option>
@@ -35,13 +39,14 @@
         @endif
     </form>
 
-    <div class="task-board" @if ($canWork) data-board data-update-url="{{ route('projects.board.update', $project) }}" data-csrf="{{ csrf_token() }}" data-error="{{ __('The board could not be saved. Reloading…') }}" @endif>
+    <div class="task-board" data-board-root @if ($canWork) data-board data-update-url="{{ route('projects.board.update', $project) }}" data-csrf="{{ csrf_token() }}" data-error="{{ __('The board could not be saved. Reloading…') }}" @endif>
         @foreach ($columns as $value => ['status' => $status, 'tasks' => $tasks])
             <section class="task-board-column" aria-labelledby="column-{{ $value }}">
                 <header class="task-board-column-header">
                     <span class="status-dot bg-{{ $status->color() }}"></span>
                     <h3 id="column-{{ $value }}" class="mb-0 fs-4">{{ $status->label() }}</h3>
-                    <span class="badge bg-secondary-lt ms-auto" data-column-count>{{ $tasks->count() }}</span>
+                    <span class="text-secondary small ms-auto" title="{{ __('Story points') }}" data-column-points @if (! $tasks->sum('story_points')) hidden @endif>{{ $tasks->sum('story_points') }} {{ __('pt') }}</span>
+                    <span class="badge bg-secondary-lt" data-column-count>{{ $tasks->count() }}</span>
                 </header>
 
                 <div class="task-board-column-body" data-column="{{ $value }}">
@@ -49,6 +54,7 @@
                         <x-task-card :task="$task" :can-work="$canWork" />
                     @endforeach
                     <div class="task-board-empty text-secondary small">{{ __('No tasks') }}</div>
+                    <div class="task-board-no-match text-secondary small" hidden>{{ __('No matching tasks') }}</div>
                 </div>
 
                 @if ($canWork)

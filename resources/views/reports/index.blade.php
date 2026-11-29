@@ -67,17 +67,65 @@
             </div>
         </div>
 
-        <div class="col-md-6">
+        <div class="col-lg-5">
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h3 class="card-title">{{ __('Backlog trend') }}</h3>
+                        <div class="card-subtitle">{{ __('Tickets waiting for a resolution at the end of each day') }}</div>
+                    </div>
+                </div>
+                <div class="card-body"><div id="chart-backlog" role="img" aria-label="{{ __('Line chart of the open backlog over time') }}"></div></div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h3 class="card-title">{{ __('Busiest hours') }}</h3>
+                        <div class="card-subtitle">{{ __('When tickets come in, by weekday and hour') }}</div>
+                    </div>
+                </div>
+                <div class="card-body"><div id="chart-hours" role="img" aria-label="{{ __('Heatmap of new tickets by weekday and hour') }}"></div></div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-4">
             <div class="card">
                 <div class="card-header"><h3 class="card-title">{{ __('By priority') }}</h3></div>
                 <div class="card-body"><div id="chart-priority"></div></div>
             </div>
         </div>
 
-        <div class="col-md-6">
+        <div class="col-md-6 col-lg-4">
             <div class="card">
                 <div class="card-header"><h3 class="card-title">{{ __('By category') }}</h3></div>
                 <div class="card-body"><div id="chart-category"></div></div>
+            </div>
+        </div>
+
+        <div class="col-md-12 col-lg-4">
+            <div class="card">
+                <div class="card-header"><h3 class="card-title">{{ __('By department') }}</h3></div>
+                @php
+                    $departmentMax = max(1, $byDepartment->max('total'));
+                @endphp
+                <div class="list-group list-group-flush">
+                    @forelse ($byDepartment as $row)
+                        <div class="list-group-item">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span @class(['fst-italic text-secondary' => $row->name === null])>{{ $row->name ?? __('No department') }}</span>
+                                <strong>{{ $row->total }}</strong>
+                            </div>
+                            <div class="progress progress-sm" role="progressbar" aria-valuenow="{{ $row->total }}" aria-valuemin="0" aria-valuemax="{{ $departmentMax }}" aria-label="{{ $row->name ?? __('No department') }}">
+                                <div class="progress-bar bg-blue" style="width: {{ round($row->total / $departmentMax * 100) }}%"></div>
+                            </div>
+                        </div>
+                    @empty
+                        <div class="list-group-item text-secondary">{{ __('No tickets in this period.') }}</div>
+                    @endforelse
+                </div>
             </div>
         </div>
 
@@ -168,7 +216,12 @@
             'volume' => [...$dailyVolume, 'labels' => array_map(fn ($day) => Illuminate\Support\Carbon::parse($day)->translatedFormat('j M'), $dailyVolume['labels'])],
             'priority' => $byPriority,
             'category' => $byCategory->map(fn ($row) => ['name' => __($row->name), 'total' => $row->total]),
-            'labels' => ['created' => __('Created'), 'resolved' => __('Resolved'), 'tickets' => __('Tickets')],
+            'backlog' => [...$backlogTrend, 'labels' => array_map(fn ($day) => Illuminate\Support\Carbon::parse($day)->translatedFormat('j M'), $backlogTrend['labels'])],
+            'hours' => collect($busiestHours)->map(fn (array $hours, int $weekday) => [
+                'name' => Illuminate\Support\Carbon::create(2026, 11, 22 + $weekday)->translatedFormat('D'),
+                'data' => $hours,
+            ])->values(),
+            'labels' => ['created' => __('Created'), 'resolved' => __('Resolved'), 'tickets' => __('Tickets'), 'open' => __('Open backlog')],
         ];
     @endphp
     <script type="application/json" id="report-data">@json($chartData)</script>

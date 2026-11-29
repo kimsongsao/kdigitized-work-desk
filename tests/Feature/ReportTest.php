@@ -2,6 +2,7 @@
 
 use App\Enums\TicketStatus;
 use App\Models\Category;
+use App\Models\Department;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Services\Reports\HelpDeskReport;
@@ -44,6 +45,43 @@ test('the report summarises tickets in the period', function () {
         ->and($agentRow->breached_count)->toBe(1);
 });
 
+test('the backlog trend counts tickets still waiting at the end of each local day', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-10-03 12:00'));
+    Ticket::factory()->create(['created_at' => '2026-09-25 10:00']);
+    $resolved = Ticket::factory()->create(['created_at' => '2026-10-01 10:00']);
+    $resolved->update(['status' => TicketStatus::Resolved]);
+    $resolved->forceFill(['resolved_at' => '2026-10-02 18:00'])->save();
+
+    $from = CarbonImmutable::parse('2026-10-01')->startOfDay();
+    $to = CarbonImmutable::parse('2026-10-03')->endOfDay();
+
+    expect((new HelpDeskReport($from, $to, $this->organization->id))->backlogTrend()['open'])->toBe([2, 1, 1])
+        ->and((new HelpDeskReport($from->subHours(7), $to->subHours(7), $this->organization->id, 'Asia/Phnom_Penh'))->backlogTrend()['open'])->toBe([2, 2, 1]);
+});
+
+test('busiest hours group new tickets by local weekday and hour', function () {
+    Ticket::factory()->count(2)->create(['created_at' => '2026-10-05 02:30']);
+    Ticket::factory()->create(['created_at' => '2026-10-04 20:00']);
+
+    $hours = (new HelpDeskReport(CarbonImmutable::parse('2026-10-01'), CarbonImmutable::parse('2026-10-10'), $this->organization->id, 'Asia/Phnom_Penh'))->busiestHours();
+
+    expect($hours)->toHaveCount(7)
+        ->and($hours[1][9])->toBe(2)
+        ->and($hours[1][3])->toBe(1)
+        ->and(array_sum(array_map('array_sum', $hours)))->toBe(3);
+});
+
+test('tickets are broken down by requester department', function () {
+    $finance = Department::factory()->create(['name' => 'Finance']);
+    Ticket::factory()->count(2)->for(User::factory()->inDepartment($finance), 'requester')->create();
+    Ticket::factory()->create();
+
+    $departments = (new HelpDeskReport(now()->subDay()->toImmutable(), now()->addDay()->toImmutable(), $this->organization->id))->byDepartment();
+
+    expect($departments->firstWhere('name', 'Finance')->total)->toBe(2)
+        ->and($departments->firstWhere('name', null)->total)->toBe(1);
+});
+
 test('the report page renders for users who can view reports', function () {
     Ticket::factory()->count(3)->create();
 
@@ -51,6 +89,8 @@ test('the report page renders for users who can view reports', function () {
         ->get(route('reports.index', ['from' => now()->subWeek()->toDateString(), 'to' => now()->toDateString()]))
         ->assertOk()
         ->assertSee('Ticket volume')
+        ->assertSee('Backlog trend')
+        ->assertSee('Busiest hours')
         ->assertSee('Agent performance');
 });
 

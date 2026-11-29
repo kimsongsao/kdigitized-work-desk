@@ -94,6 +94,75 @@ class HelpDeskReport
     }
 
     /**
+     * Get the number of tickets still waiting for a resolution at the end of each day of the period.
+     *
+     * A ticket counts from the local day it was created until the day it was resolved or closed.
+     *
+     * @return array{labels: list<string>, open: list<int>}
+     */
+    public function backlogTrend(): array
+    {
+        $rows = DB::select(<<<'SQL'
+            select day::date as day,
+                (select count(*) from tickets where organization_id = ?
+                    and (created_at at time zone 'UTC' at time zone ?) < day + interval '1 day'
+                    and (resolved_at is null or (resolved_at at time zone 'UTC' at time zone ?) >= day + interval '1 day')) as open
+            from generate_series(?::date, ?::date, interval '1 day') as day
+            order by day
+            SQL, [
+            $this->organizationId, $this->timezone, $this->timezone,
+            $this->from->setTimezone($this->timezone)->toDateString(),
+            $this->to->setTimezone($this->timezone)->toDateString(),
+        ]);
+
+        return [
+            'labels' => array_map(fn (object $row): string => $row->day, $rows),
+            'open' => array_map(fn (object $row): int => (int) $row->open, $rows),
+        ];
+    }
+
+    /**
+     * Get the number of tickets created in the period for each local weekday and hour.
+     *
+     * @return array<int, array<int, int>> Seven rows (Monday first) of 24 hourly counts.
+     */
+    public function busiestHours(): array
+    {
+        $counts = $this->createdInPeriod()
+            ->toBase()
+            ->selectRaw("extract(isodow from tickets.created_at at time zone 'UTC' at time zone ?)::int as weekday", [$this->timezone])
+            ->selectRaw("extract(hour from tickets.created_at at time zone 'UTC' at time zone ?)::int as hour", [$this->timezone])
+            ->selectRaw('count(*) as total')
+            ->groupBy('weekday', 'hour')
+            ->get();
+
+        $grid = array_fill(1, 7, array_fill(0, 24, 0));
+
+        foreach ($counts as $row) {
+            $grid[(int) $row->weekday][(int) $row->hour] = (int) $row->total;
+        }
+
+        return $grid;
+    }
+
+    /**
+     * Get the number of tickets created in the period for each requester department, busiest first.
+     *
+     * @return Collection<int, object{name: ?string, total: int}>
+     */
+    public function byDepartment(): Collection
+    {
+        return $this->createdInPeriod()
+            ->toBase()
+            ->join('users', 'users.id', '=', 'tickets.requester_id')
+            ->leftJoin('departments', 'departments.id', '=', 'users.department_id')
+            ->selectRaw('departments.name as name, count(*) as total')
+            ->groupBy('departments.name')
+            ->orderByDesc('total')
+            ->get();
+    }
+
+    /**
      * Get the number of tickets created in the period for each priority.
      *
      * @return array<string, int>

@@ -254,3 +254,32 @@ test('the project planning pages render', function (string $route) {
 
     $this->actingAs(User::factory()->supervisor()->create())->get($url)->assertOk();
 })->with(['projects.create', 'projects.edit', 'projects.milestones.index', 'projects.tasks.create', 'tasks.edit']);
+
+test('starting work stamps the start time, which survives until the task goes back to to do', function () {
+    $project = Project::factory()->active()->create();
+    $task = Task::factory()->for($project)->create();
+
+    $this->travelTo(now()->startOfMinute());
+    $task->update(['status' => TaskStatus::InProgress]);
+    $startedAt = $task->started_at;
+
+    $this->travel(2)->days();
+    $task->update(['status' => TaskStatus::Done]);
+
+    expect($startedAt)->not->toBeNull()
+        ->and($task->fresh()->started_at->equalTo($startedAt))->toBeTrue();
+
+    $task->update(['status' => TaskStatus::Todo]);
+
+    expect($task->fresh())->started_at->toBeNull()->completed_at->toBeNull();
+});
+
+test('tasks can be sized with story points', function () {
+    $project = Project::factory()->active()->create();
+    $task = Task::factory()->for($project)->create();
+
+    $this->actingAs($project->owner)->patch(route('tasks.update', $task), ['story_points' => 5])->assertSessionHasNoErrors();
+    expect($task->fresh()->story_points)->toBe(5);
+
+    $this->actingAs($project->owner)->patch(route('tasks.update', $task), ['story_points' => 101])->assertSessionHasErrors('story_points');
+});

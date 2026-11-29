@@ -26,6 +26,9 @@
                         <div class="d-flex flex-wrap gap-2 mt-2">
                             <x-badge :value="$task->status" />
                             <x-badge :value="$task->priority" />
+                            @if ($task->story_points !== null)
+                                <span class="badge bg-secondary-lt" title="{{ __('Story points') }}"><i class="ti ti-chart-dots-3"></i> {{ trans_choice('{1} 1 point|[0,*] :count points', $task->story_points, ['count' => $task->story_points]) }}</span>
+                            @endif
                             <x-due-date :date="$task->due_date" :overdue="$task->isOverdue()" :done="$task->status === TaskStatus::Done" />
                         </div>
                     </div>
@@ -109,10 +112,13 @@
 
         <div class="col-lg-4">
             @if ($canWork)
-                <form method="POST" action="{{ route('tasks.update', $task) }}" class="card">
+                <form method="POST" action="{{ route('tasks.update', $task) }}" class="card" data-auto-submit>
                     @csrf
                     @method('PATCH')
-                    <div class="card-header"><h3 class="card-title">{{ __('Details') }}</h3></div>
+                    <div class="card-header">
+                        <h3 class="card-title">{{ __('Details') }}</h3>
+                        <div class="card-actions text-secondary small"><i class="ti ti-device-floppy"></i> {{ __('Changes save automatically') }}</div>
+                    </div>
                     <div class="card-body">
                         <div class="mb-3">
                             <label class="form-label" for="status">{{ __('Status') }}</label>
@@ -148,14 +154,23 @@
                                 @endforeach
                             </select>
                         </div>
-                        <div>
-                            <label class="form-label" for="due_date">{{ __('Due date') }}</label>
-                            <input id="due_date" name="due_date" type="date" value="{{ $task->due_date?->toDateString() }}" class="form-control">
+                        <div class="row g-2">
+                            <div class="col-7">
+                                <label class="form-label" for="due_date">{{ __('Due date') }}</label>
+                                <input id="due_date" name="due_date" type="date" value="{{ $task->due_date?->toDateString() }}" class="form-control">
+                            </div>
+                            <div class="col-5">
+                                <label class="form-label" for="story_points">{{ __('Story points') }}</label>
+                                <input id="story_points" name="story_points" type="number" min="0" max="100" inputmode="numeric" value="{{ $task->story_points }}" placeholder="—" @class(['form-control', 'is-invalid' => $errors->has('story_points')])>
+                                <x-field-error name="story_points" />
+                            </div>
                         </div>
                     </div>
-                    <div class="card-footer d-flex">
-                        <button type="submit" class="btn btn-primary ms-auto">{{ __('Save changes') }}</button>
-                    </div>
+                    <noscript>
+                        <div class="card-footer d-flex">
+                            <button type="submit" class="btn btn-primary ms-auto">{{ __('Save changes') }}</button>
+                        </div>
+                    </noscript>
                 </form>
             @else
                 <div class="card">
@@ -169,6 +184,10 @@
                             <div class="datagrid-item">
                                 <div class="datagrid-title">{{ __('Milestone') }}</div>
                                 <div class="datagrid-content">{{ $task->milestone?->name ?? '—' }}</div>
+                            </div>
+                            <div class="datagrid-item">
+                                <div class="datagrid-title">{{ __('Story points') }}</div>
+                                <div class="datagrid-content">{{ $task->story_points ?? '—' }}</div>
                             </div>
                         </div>
                     </div>
@@ -203,6 +222,12 @@
                             <div class="datagrid-title">{{ __('Last update') }}</div>
                             <div class="datagrid-content">{{ $task->updated_at->diffForHumans() }}</div>
                         </div>
+                        @if ($task->started_at)
+                            <div class="datagrid-item">
+                                <div class="datagrid-title">{{ __('Started') }}</div>
+                                <div class="datagrid-content">{{ $task->started_at->forViewer()->translatedFormat('j M Y, H:i') }}</div>
+                            </div>
+                        @endif
                         @if ($task->completed_at)
                             <div class="datagrid-item">
                                 <div class="datagrid-title">{{ __('Completed') }}</div>

@@ -16,6 +16,7 @@ use App\Http\Controllers\Platform\OrganizationController as PlatformOrganization
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectBoardController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\ProjectReportController;
 use App\Http\Controllers\ProjectStatusController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoleController;
@@ -24,6 +25,7 @@ use App\Http\Controllers\TaskCommentController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\TicketAttachmentController;
+use App\Http\Controllers\TicketBulkUpdateController;
 use App\Http\Controllers\TicketCommentController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\TicketEscalationController;
@@ -52,6 +54,7 @@ Route::middleware(['auth', 'active', 'tenant'])->group(function () {
     Route::redirect('/', '/dashboard');
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
+    Route::patch('/tickets/bulk', TicketBulkUpdateController::class)->name('tickets.bulk-update');
     Route::resource('tickets', TicketController::class)->except(['edit']);
     Route::post('/tickets/{ticket}/comments', [TicketCommentController::class, 'store'])->name('tickets.comments.store');
     Route::post('/tickets/{ticket}/escalations', [TicketEscalationController::class, 'store'])->name('tickets.escalations.store');
@@ -62,6 +65,7 @@ Route::middleware(['auth', 'active', 'tenant'])->group(function () {
     Route::patch('/projects/{project}/status', [ProjectStatusController::class, 'update'])->name('projects.status.update');
     Route::get('/projects/{project}/board', [ProjectBoardController::class, 'show'])->name('projects.board');
     Route::patch('/projects/{project}/board', [ProjectBoardController::class, 'update'])->name('projects.board.update');
+    Route::get('/projects/{project}/reports', [ProjectReportController::class, 'show'])->name('projects.reports');
     Route::resource('projects.milestones', MilestoneController::class)->shallow()->only(['index', 'store', 'update', 'destroy']);
     Route::resource('projects.tasks', TaskController::class)->shallow();
     Route::post('/tasks/{task}/comments', [TaskCommentController::class, 'store'])->name('tasks.comments.store');

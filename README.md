@@ -33,13 +33,16 @@ Built by [Kdigitized Solutions](https://kdigitized.com).
 - Conversation thread with **internal notes** that are hidden from the requester.
 - Status workflow (Open → In Progress → On Hold → Resolved → Closed) with enforced transitions. A requester's reply reopens a resolved ticket.
 - One-click agent actions: *Assign to me*, *Start working*, *Put on hold*, *Mark resolved*, *Reopen*.
+- **Bulk actions** on the ticket list: select tickets to assign, re-prioritise or change their status in one go. Tickets you cannot change are skipped.
+- **Quick views** for staff: *Assigned to me*, *Unassigned*, *My teams*, *At risk*, *Breached*.
 - Activity timeline for every change.
 
 ### Projects and tasks
 
 - **Projects** with an owner, team, members, colour, start and due dates, and a status (Planning → Active → On Hold → Completed / Cancelled) with enforced transitions.
 - **Milestones** that track progress from their tasks and flag when they are overdue.
-- **Tasks** with an assignee, priority, due date and discussion, shown as a list or on a drag-and-drop **Kanban board** (To Do, In Progress, In Review, Done).
+- **Tasks** with an assignee, priority, **story points**, due date and discussion, shown as a list or on a drag-and-drop **Kanban board** (To Do, In Progress, In Review, Done). The board has instant search (press `/`) and point totals per column; task details save as soon as they change.
+- **Project reports** for the whole project or one milestone: **burndown** (tasks or story points, with ideal and scope lines), weekly **velocity**, a finish-date **forecast**, **cycle and lead time**, and per-person **workload**.
 - Turn a help desk **ticket into a task**: create a task from the ticket page and both stay linked.
 - Progress bars and overdue counts for every project and milestone, plus *My project tasks* on the dashboard.
 - Assignees are notified in-app and by email.
@@ -68,7 +71,7 @@ Built by [Kdigitized Solutions](https://kdigitized.com).
 
 ### Reports
 
-- Volume over time, SLA compliance, average first response and resolution times, and breakdowns by priority, category, team and agent.
+- Volume over time, **backlog trend**, **busiest hours** heatmap, SLA compliance, average first response and resolution times, and breakdowns by priority, category, **department**, team and agent.
 - CSV export.
 
 ### Companies, people and permissions

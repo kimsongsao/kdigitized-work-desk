@@ -2,6 +2,16 @@
     $user = auth()->user();
     $activeStatus = $filters['status'] ?? null;
     $hasExtraFilters = filled($filters['priority'] ?? null) || filled($filters['category'] ?? null) || filled($filters['assignee'] ?? null) || filled($filters['sla'] ?? null) || filled($filters['team'] ?? null);
+    $canTriage = $user->can('tickets.manage');
+    $canAssign = $user->can('tickets.assign');
+    $selectable = $user->isStaff() && ($canTriage || $canAssign) && $tickets->isNotEmpty();
+    $quickViews = $user->isStaff() ? array_filter([
+        ['assignee', 'me', __('Assigned to me'), 'ti-user-check'],
+        ['assignee', 'unassigned', __('Unassigned'), 'ti-user-question'],
+        $teams->isNotEmpty() ? ['team', 'mine', __('My teams'), 'ti-users-group'] : null,
+        ['sla', 'at_risk', __('At risk'), 'ti-alarm'],
+        ['sla', 'breached', __('Breached'), 'ti-alert-triangle'],
+    ]) : [];
 @endphp
 
 <x-layouts.app :title="__('Tickets')">
@@ -33,6 +43,19 @@
             </ul>
         </div>
         <div class="card-body border-bottom py-3">
+            @if ($quickViews)
+                <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="{{ __('Quick views') }}">
+                    @foreach ($quickViews as [$key, $value, $label, $icon])
+                        @php
+                            $isActive = ($filters[$key] ?? null) === $value;
+                        @endphp
+                        <a href="{{ route('tickets.index', $isActive ? Arr::except($filters, $key) : [...Arr::except($filters, ['assignee', 'team', 'sla']), $key => $value]) }}"
+                            @class(['btn btn-sm btn-pill', 'btn-primary' => $isActive, 'btn-outline-secondary' => ! $isActive]) @if ($isActive) aria-current="true" @endif>
+                            <i class="ti {{ $icon }} icon"></i> {{ $label }}
+                        </a>
+                    @endforeach
+                </div>
+            @endif
             <form method="GET" action="{{ route('tickets.index') }}">
                 @if ($activeStatus)
                     <input type="hidden" name="status" value="{{ $activeStatus }}">
@@ -108,7 +131,48 @@
             </form>
         </div>
 
-        <x-ticket-table :tickets="$tickets" :show-requester="$user->can('tickets.view_all')" :show-sla="$user->isStaff()">
+        @if ($selectable)
+            <form id="bulk-form" method="POST" action="{{ route('tickets.bulk-update') }}" class="card-body border-bottom py-2 bg-primary-lt ticket-bulk-bar" data-bulk-bar hidden>
+                @csrf
+                @method('PATCH')
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="me-2"><strong data-bulk-count>0</strong> {{ __('selected') }}</span>
+                    @if ($canAssign)
+                        <button type="submit" name="change" value="assignee:me" class="btn btn-sm"><i class="ti ti-user-check icon"></i> {{ __('Assign to me') }}</button>
+                        <div class="dropdown">
+                            <button type="button" class="btn btn-sm dropdown-toggle" data-bs-toggle="dropdown"><i class="ti ti-user icon"></i> {{ __('Assign') }}</button>
+                            <div class="dropdown-menu ticket-bulk-menu">
+                                <button type="submit" name="change" value="assignee:none" class="dropdown-item fst-italic">{{ __('Unassigned') }}</button>
+                                @foreach ($bulkAgents as $agent)
+                                    <button type="submit" name="change" value="assignee:{{ $agent->id }}" class="dropdown-item"><x-avatar :user="$agent" size="xs" class="me-2" /> {{ $agent->name }}</button>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
+                    @if ($canTriage)
+                        <div class="dropdown">
+                            <button type="button" class="btn btn-sm dropdown-toggle" data-bs-toggle="dropdown"><i class="ti ti-progress icon"></i> {{ __('Status') }}</button>
+                            <div class="dropdown-menu">
+                                @foreach (App\Enums\TicketStatus::cases() as $status)
+                                    <button type="submit" name="change" value="status:{{ $status->value }}" class="dropdown-item"><span class="status-dot bg-{{ $status->color() }} me-2"></span> {{ $status->label() }}</button>
+                                @endforeach
+                            </div>
+                        </div>
+                        <div class="dropdown">
+                            <button type="button" class="btn btn-sm dropdown-toggle" data-bs-toggle="dropdown"><i class="ti ti-flag icon"></i> {{ __('Priority') }}</button>
+                            <div class="dropdown-menu">
+                                @foreach (App\Enums\TicketPriority::cases() as $priority)
+                                    <button type="submit" name="change" value="priority:{{ $priority->value }}" class="dropdown-item"><span class="status-dot bg-{{ $priority->color() }} me-2"></span> {{ $priority->label() }}</button>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
+                    <button type="button" class="btn btn-sm btn-ghost-secondary ms-auto" data-bulk-clear><i class="ti ti-x icon"></i> {{ __('Clear selection') }}</button>
+                </div>
+            </form>
+        @endif
+
+        <x-ticket-table :tickets="$tickets" :show-requester="$user->can('tickets.view_all')" :show-sla="$user->isStaff()" :selectable="$selectable">
             @if (! $user->isStaff() && $statusCounts->sum() === 0)
                 <x-slot:empty>
                     <x-empty-state icon="ti-mood-smile" :title="__('You have not submitted any tickets yet')" :subtitle="__('When something breaks, we are here to help.')">

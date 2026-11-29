@@ -72,6 +72,7 @@ class StoreTaskRequest extends FormRequest
                 }
             }],
             'due_date' => ['sometimes', 'nullable', 'date'],
+            'story_points' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100'],
         ];
     }
 

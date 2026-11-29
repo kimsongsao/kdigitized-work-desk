@@ -9,6 +9,7 @@ export default defineConfig({
                 'resources/css/app.css',
                 'resources/js/app.js',
                 'resources/js/project-board.js',
+                'resources/js/project-reports.js',
                 'resources/js/reports.js',
                 'resources/js/workflow-builder.js',
             ],

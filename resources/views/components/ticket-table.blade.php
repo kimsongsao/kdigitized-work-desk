@@ -1,9 +1,12 @@
-@props(['tickets', 'showRequester' => true, 'showSla' => true, 'empty' => null])
+@props(['tickets', 'showRequester' => true, 'showSla' => true, 'empty' => null, 'selectable' => false])
 
 <div class="table-responsive">
     <table class="table table-vcenter table-hover card-table">
         <thead>
             <tr>
+                @if ($selectable)
+                    <th class="w-1"><input type="checkbox" class="form-check-input m-0 align-middle" aria-label="{{ __('Select all tickets on this page') }}" data-bulk-all></th>
+                @endif
                 <th>{{ __('Ticket') }}</th>
                 <th>{{ __('Status') }}</th>
                 <th>{{ __('Priority') }}</th>
@@ -20,6 +23,9 @@
         <tbody>
             @forelse ($tickets as $ticket)
                 <tr data-href="{{ route('tickets.show', $ticket) }}">
+                    @if ($selectable)
+                        <td><input type="checkbox" name="tickets[]" value="{{ $ticket->id }}" form="bulk-form" class="form-check-input m-0 align-middle" aria-label="{{ __('Select :reference', ['reference' => $ticket->reference]) }}" data-bulk-item></td>
+                    @endif
                     <td>
                         <a href="{{ route('tickets.show', $ticket) }}" class="text-reset fw-medium">{{ $ticket->subject }}</a>
                         <div class="text-secondary small">
@@ -59,7 +65,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="7">
+                    <td colspan="8">
                         @if ($empty)
                             {{ $empty }}
                         @else

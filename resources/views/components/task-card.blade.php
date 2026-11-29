@@ -4,7 +4,7 @@
     use App\Enums\TaskStatus;
 @endphp
 
-<div {{ $attributes->class(['card card-sm task-card', 'task-card-done' => $task->status === TaskStatus::Done]) }} data-task-id="{{ $task->id }}" @if ($canWork) draggable="true" @endif>
+<div {{ $attributes->class(['card card-sm task-card', 'task-card-done' => $task->status === TaskStatus::Done]) }} data-task-id="{{ $task->id }}" data-points="{{ $task->story_points ?? 0 }}" data-search="{{ Str::lower($task->title.' '.($task->assignee?->name ?? '')) }}" @if ($canWork) draggable="true" @endif>
     <div class="card-status-start bg-{{ $task->priority->color() }}"></div>
     <div class="card-body">
         <div class="d-flex align-items-start gap-2">
@@ -30,6 +30,9 @@
         </div>
         <div class="d-flex flex-wrap align-items-center gap-1 mt-2">
             <x-badge :value="$task->priority" />
+            @if ($task->story_points !== null)
+                <span class="badge bg-secondary-lt" title="{{ __('Story points') }}">{{ $task->story_points }} {{ __('pt') }}</span>
+            @endif
             <x-due-date :date="$task->due_date" :overdue="$task->isOverdue()" :done="$task->status === TaskStatus::Done" />
             @if ($task->milestone)
                 <span class="badge bg-secondary-lt text-truncate" style="max-width: 9rem"><i class="ti ti-flag"></i> {{ $task->milestone->name }}</span>

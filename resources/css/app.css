@@ -346,8 +346,23 @@ tr[data-href] {
     text-align: center;
 }
 
-.task-board-empty:only-child {
+.task-board-empty:only-child,
+.task-board-empty:has(+ .task-board-no-match:last-child):first-child {
     display: block;
+}
+
+.task-board-search {
+    width: 14rem;
+    max-width: 100%;
+}
+
+.task-board-no-match {
+    padding: 1.5rem 0;
+    text-align: center;
+}
+
+.task-card[hidden] {
+    display: none !important;
 }
 
 .task-board-add {
@@ -397,4 +412,15 @@ tr[data-href] {
         margin-inline: calc(var(--tblr-gutter-x, 1.5rem) * -0.5);
         padding-inline: calc(var(--tblr-gutter-x, 1.5rem) * 0.5);
     }
+}
+
+.ticket-bulk-bar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+}
+
+.ticket-bulk-menu {
+    max-height: 18rem;
+    overflow-y: auto;
 }

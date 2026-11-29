@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['title', 'description', 'status', 'priority', 'assignee_id', 'milestone_id', 'ticket_id', 'due_date'])]
+#[Fillable(['title', 'description', 'status', 'priority', 'story_points', 'assignee_id', 'milestone_id', 'ticket_id', 'due_date'])]
 class Task extends Model
 {
     /** @use HasFactory<TaskFactory> */
@@ -43,19 +43,28 @@ class Task extends Model
             'priority' => TicketPriority::class,
             'due_date' => 'date',
             'position' => 'integer',
+            'story_points' => 'integer',
+            'started_at' => 'datetime',
             'completed_at' => 'datetime',
         ];
     }
 
     /**
-     * Stamp the completion time when the task is done, and clear it when it is reopened.
+     * Stamp when work on the task started and when it was done, and clear both when it goes back to To Do.
      */
     protected static function booted(): void
     {
         static::saving(function (Task $task): void {
-            if ($task->isDirty('status')) {
-                $task->completed_at = $task->status === TaskStatus::Done ? now() : null;
+            if (! $task->isDirty('status')) {
+                return;
             }
+
+            $task->completed_at = $task->status === TaskStatus::Done ? now() : null;
+            $task->started_at = match ($task->status) {
+                TaskStatus::Todo => null,
+                TaskStatus::InProgress, TaskStatus::InReview => $task->started_at ?? now(),
+                TaskStatus::Done => $task->started_at,
+            };
         });
     }
 

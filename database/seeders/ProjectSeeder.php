@@ -9,6 +9,7 @@ use App\Models\Project;
 use App\Models\Task;
 use App\Models\Team;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
 
@@ -73,14 +74,36 @@ class ProjectSeeder extends Seeder
                     'assignee_id' => $status === TaskStatus::Todo && fake()->boolean(30) ? null : $developers->random()->id,
                     'milestone_id' => $milestone->id,
                     'due_date' => today()->addDays($dueInDays),
+                    'story_points' => fake()->randomElement([1, 2, 3, 5, 8]),
                 ]);
                 $task->creator()->associate($owner);
                 $task->position = $positions[$status->value] = ($positions[$status->value] ?? 0) + 1;
                 $task->save();
 
+                $this->backdateHistory($task, $project->start_date, $dueInDays);
                 $this->seedComments($task, $owner, $developers);
             }
         }
+    }
+
+    /**
+     * Spread the task's creation, start and completion over the project's timeline, so burndown,
+     * velocity and cycle time reports have a realistic history to show.
+     */
+    private function backdateHistory(Task $task, CarbonInterface $projectStart, int $dueInDays): void
+    {
+        $createdAt = now()->addDays($dueInDays - fake()->numberBetween(10, 20))->max($projectStart)->min(now()->subDay())->setTime(fake()->numberBetween(8, 17), fake()->numberBetween(0, 59));
+        $doneAt = $task->status === TaskStatus::Done
+            ? $createdAt->copy()->addDays(fake()->numberBetween(2, 10))->min(now()->addDays($dueInDays + fake()->numberBetween(-2, 2)))->min(now())->max($createdAt->copy()->addHour())
+            : null;
+        $startedAt = match ($task->status) {
+            TaskStatus::Todo => null,
+            TaskStatus::Done => $doneAt->copy()->subDays(fake()->numberBetween(1, 4))->max($createdAt),
+            default => now()->subDays(fake()->numberBetween(1, 5))->max($createdAt),
+        };
+
+        $task->timestamps = false;
+        $task->forceFill(['created_at' => $createdAt, 'started_at' => $startedAt, 'completed_at' => $doneAt, 'updated_at' => $doneAt ?? $startedAt ?? $createdAt])->saveQuietly();
     }
 
     /**

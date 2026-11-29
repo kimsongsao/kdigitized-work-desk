@@ -52,6 +52,41 @@ document.querySelectorAll('form[data-auto-submit]').forEach((form) => {
 });
 
 /**
+ * Bulk actions on lists: show the action bar while rows are selected, with a "select all" checkbox.
+ */
+document.querySelectorAll('[data-bulk-bar]').forEach((bar) => {
+    const items = () => [...document.querySelectorAll(`[data-bulk-item][form="${bar.id}"]`)];
+    const selectAll = document.querySelector('[data-bulk-all]');
+
+    const refresh = () => {
+        const checked = items().filter((item) => item.checked).length;
+        bar.hidden = checked === 0;
+        bar.querySelector('[data-bulk-count]').textContent = checked;
+
+        if (selectAll) {
+            selectAll.checked = checked > 0 && checked === items().length;
+            selectAll.indeterminate = checked > 0 && checked < items().length;
+        }
+    };
+
+    selectAll?.addEventListener('change', () => {
+        items().forEach((item) => {
+            item.checked = selectAll.checked;
+        });
+        refresh();
+    });
+    items().forEach((item) => item.addEventListener('change', refresh));
+    bar.querySelector('[data-bulk-clear]')?.addEventListener('click', () => {
+        items().forEach((item) => {
+            item.checked = false;
+        });
+        refresh();
+    });
+
+    refresh();
+});
+
+/**
  * Light / dark theme toggle, remembered per browser.
  */
 document.querySelectorAll('[data-theme-toggle]').forEach((button) => {

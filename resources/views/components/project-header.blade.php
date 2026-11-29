@@ -27,6 +27,7 @@
         'board' => [__('Board'), 'ti-layout-kanban', route('projects.board', $project)],
         'tasks' => [__('Tasks'), 'ti-list-check', route('projects.tasks.index', $project)],
         'milestones' => [__('Milestones'), 'ti-flag', route('projects.milestones.index', $project)],
+        'reports' => [__('Reports'), 'ti-chart-line', route('projects.reports', $project)],
     ];
 @endphp
 

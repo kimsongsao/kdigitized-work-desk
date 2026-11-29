@@ -50,6 +50,7 @@ class TicketController extends Controller
             'filters' => $filters,
             'categories' => Category::orderBy('name')->get(),
             'teams' => $this->teamsFor($request->user()),
+            'bulkAgents' => $request->user()->can('tickets.assign') ? User::assignable()->orderBy('name')->get() : collect(),
         ]);
     }
 
