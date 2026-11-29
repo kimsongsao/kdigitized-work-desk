@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['title', 'description', 'status', 'priority', 'story_points', 'assignee_id', 'milestone_id', 'ticket_id', 'due_date'])]
+#[Fillable(['title', 'description', 'status', 'priority', 'story_points', 'planned_hours', 'remaining_hours', 'assignee_id', 'milestone_id', 'ticket_id', 'due_date'])]
 class Task extends Model
 {
     /** @use HasFactory<TaskFactory> */
@@ -44,17 +44,27 @@ class Task extends Model
             'due_date' => 'date',
             'position' => 'integer',
             'story_points' => 'integer',
+            'planned_hours' => 'float',
+            'remaining_hours' => 'float',
             'started_at' => 'datetime',
             'completed_at' => 'datetime',
         ];
     }
 
     /**
-     * Stamp when work on the task started and when it was done, and clear both when it goes back to To Do.
+     * Keep the start and completion times and the remaining hours in step with the status,
+     * and record every change to the remaining hours for the hours burndown.
+     *
+     * Remaining hours start at the planned hours, drop to zero when the task is done,
+     * and go back to the plan when a finished task is reopened.
      */
     protected static function booted(): void
     {
         static::saving(function (Task $task): void {
+            if ($task->remaining_hours === null && $task->planned_hours !== null && ($task->isDirty('planned_hours') || ! $task->exists)) {
+                $task->remaining_hours = $task->planned_hours;
+            }
+
             if (! $task->isDirty('status')) {
                 return;
             }
@@ -65,7 +75,31 @@ class Task extends Model
                 TaskStatus::InProgress, TaskStatus::InReview => $task->started_at ?? now(),
                 TaskStatus::Done => $task->started_at,
             };
+
+            if ($task->status === TaskStatus::Done && $task->remaining_hours !== null) {
+                $task->remaining_hours = 0;
+            } elseif ($task->getOriginal('status') === TaskStatus::Done && $task->exists && (float) $task->remaining_hours === 0.0 && ! $task->isDirty('remaining_hours')) {
+                $task->remaining_hours = $task->planned_hours;
+            }
         });
+
+        static::saved(function (Task $task): void {
+            $changed = $task->wasRecentlyCreated ? $task->remaining_hours !== null : $task->wasChanged('remaining_hours');
+
+            if ($changed) {
+                $task->hourSnapshots()->create(['remaining_hours' => $task->remaining_hours ?? 0, 'recorded_at' => now()]);
+            }
+        });
+    }
+
+    /**
+     * Get the history of the task's remaining hours.
+     *
+     * @return HasMany<TaskHourSnapshot, $this>
+     */
+    public function hourSnapshots(): HasMany
+    {
+        return $this->hasMany(TaskHourSnapshot::class);
     }
 
     /**

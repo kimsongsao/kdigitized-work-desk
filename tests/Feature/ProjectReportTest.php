@@ -47,6 +47,24 @@ test('the burndown tracks remaining work, scope changes and the ideal line up to
         ->and($burndown['tasks']['ideal'][10])->toBe(0.0);
 });
 
+test('the hours burndown follows the recorded remaining hours of each task', function () {
+    $project = Project::factory()->active()->create(['start_date' => '2026-10-01', 'due_date' => '2026-10-05']);
+    $task = taskCreatedAt($project, '2026-10-01 09:00', ['planned_hours' => 10]);
+    taskCreatedAt($project, '2026-10-02 09:00', ['planned_hours' => 4], doneAt: '2026-10-03 09:00');
+    $this->travelTo(CarbonImmutable::parse('2026-10-02 15:00'));
+    $task->update(['remaining_hours' => 6]);
+    $this->travelTo(CarbonImmutable::parse('2026-10-03 15:00'));
+    $task->update(['remaining_hours' => 5.5]);
+    $this->travelTo(CarbonImmutable::parse('2026-10-04 12:00'));
+
+    $burndown = (new ProjectReport($project))->burndown();
+
+    expect($burndown['has_hours'])->toBeTrue()
+        ->and($burndown['hours']['remaining'])->toBe([10.0, 10.0, 5.5, 5.5, null])
+        ->and($burndown['hours']['scope'])->toBe([10.0, 14.0, 14.0, 14.0, null])
+        ->and($burndown['hours']['ideal'][0])->toBe(14.0);
+});
+
 test('the burndown counts days in the viewer time zone', function () {
     $project = Project::factory()->active()->create(['start_date' => '2026-10-01', 'due_date' => '2026-10-05']);
     taskCreatedAt($project, '2026-10-01 02:00', doneAt: '2026-10-02 20:00');

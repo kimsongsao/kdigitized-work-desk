@@ -29,6 +29,9 @@
                             @if ($task->story_points !== null)
                                 <span class="badge bg-secondary-lt" title="{{ __('Story points') }}"><i class="ti ti-chart-dots-3"></i> {{ trans_choice('{1} 1 point|[0,*] :count points', $task->story_points, ['count' => $task->story_points]) }}</span>
                             @endif
+                            @if ($task->planned_hours !== null || $task->remaining_hours !== null)
+                                <span class="badge bg-secondary-lt" title="{{ __('Remaining hours') }} / {{ __('Planned hours') }}"><i class="ti ti-hourglass"></i> {{ __(':remaining h left of :planned h', ['remaining' => ($task->remaining_hours ?? 0) + 0, 'planned' => ($task->planned_hours ?? 0) + 0]) }}</span>
+                            @endif
                             <x-due-date :date="$task->due_date" :overdue="$task->isOverdue()" :done="$task->status === TaskStatus::Done" />
                         </div>
                     </div>
@@ -165,6 +168,18 @@
                                 <x-field-error name="story_points" />
                             </div>
                         </div>
+                        <div class="row g-2 mt-1">
+                            <div class="col-6">
+                                <label class="form-label" for="planned_hours">{{ __('Planned hours') }}</label>
+                                <input id="planned_hours" name="planned_hours" type="number" min="0" max="9999" step="0.25" inputmode="decimal" value="{{ old('planned_hours', $task->planned_hours) }}" placeholder="—" @class(['form-control', 'is-invalid' => $errors->has('planned_hours')])>
+                                <x-field-error name="planned_hours" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label" for="remaining_hours">{{ __('Remaining hours') }}</label>
+                                <input id="remaining_hours" name="remaining_hours" type="number" min="0" max="9999" step="0.25" inputmode="decimal" value="{{ old('remaining_hours', $task->remaining_hours) }}" placeholder="{{ $task->exists ? '—' : __('Same as planned') }}" @class(['form-control', 'is-invalid' => $errors->has('remaining_hours')])>
+                                <x-field-error name="remaining_hours" />
+                            </div>
+                        </div>
                     </div>
                     <noscript>
                         <div class="card-footer d-flex">
@@ -188,6 +203,10 @@
                             <div class="datagrid-item">
                                 <div class="datagrid-title">{{ __('Story points') }}</div>
                                 <div class="datagrid-content">{{ $task->story_points ?? '—' }}</div>
+                            </div>
+                            <div class="datagrid-item">
+                                <div class="datagrid-title">{{ __('Hours') }}</div>
+                                <div class="datagrid-content">{{ $task->planned_hours !== null ? __(':remaining h left of :planned h', ['remaining' => $task->remaining_hours + 0, 'planned' => $task->planned_hours + 0]) : '—' }}</div>
                             </div>
                         </div>
                     </div>

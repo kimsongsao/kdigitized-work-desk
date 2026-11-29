@@ -32,9 +32,14 @@ if (board) {
             const points = cards.reduce((total, card) => total + Number(card.dataset.points || 0), 0);
             const pointsLabel = section.querySelector('[data-column-points]');
 
+            const hours = cards.reduce((total, card) => total + Number(card.dataset.hours || 0), 0);
+            const hoursLabel = section.querySelector('[data-column-hours]');
+
             section.querySelector('[data-column-count]').textContent = cards.length;
             pointsLabel.hidden = points === 0;
             pointsLabel.textContent = pointsLabel.textContent.replace(/^\d+/, points);
+            hoursLabel.hidden = hours === 0;
+            hoursLabel.textContent = hoursLabel.textContent.replace(/^[\d.]+/, Math.round(hours * 100) / 100);
         });
     };
 

@@ -283,3 +283,29 @@ test('tasks can be sized with story points', function () {
 
     $this->actingAs($project->owner)->patch(route('tasks.update', $task), ['story_points' => 101])->assertSessionHasErrors('story_points');
 });
+
+test('remaining hours start at the planned hours, drop to zero when done and return to the plan when reopened', function () {
+    $project = Project::factory()->active()->create();
+
+    $this->actingAs($project->owner)->post(route('projects.tasks.store', $project), ['title' => 'Migrate DNS', 'planned_hours' => 6]);
+    $task = Task::sole();
+    expect($task->remaining_hours)->toBe(6.0);
+
+    $this->actingAs($project->owner)->patch(route('tasks.update', $task), ['remaining_hours' => 2.5]);
+    expect($task->fresh()->remaining_hours)->toBe(2.5);
+
+    $task->update(['status' => TaskStatus::Done]);
+    expect($task->fresh()->remaining_hours)->toBe(0.0);
+
+    $task->update(['status' => TaskStatus::Todo]);
+    expect($task->fresh()->remaining_hours)->toBe(6.0)
+        ->and($task->hourSnapshots()->pluck('remaining_hours')->all())->toBe([6.0, 2.5, 0.0, 6.0]);
+});
+
+test('hours are validated', function () {
+    $project = Project::factory()->active()->create();
+    $task = Task::factory()->for($project)->create();
+
+    $this->actingAs($project->owner)->patch(route('tasks.update', $task), ['planned_hours' => -1, 'remaining_hours' => 'lots'])
+        ->assertSessionHasErrors(['planned_hours', 'remaining_hours']);
+});

@@ -7,7 +7,13 @@
 
 <x-layouts.app :title="$project->exists ? __('Edit project') : __('New project')">
     <x-slot:header>
-        <x-page-header :pretitle="__('Projects')" :title="$project->exists ? $project->name : __('New project')" />
+        <x-page-header :pretitle="__('Projects')" :title="$project->exists ? $project->name : __('New project')">
+            @unless ($project->exists)
+                <x-slot:actions>
+                    <a href="{{ route('projects.import.create') }}" class="btn btn-outline-primary"><i class="ti ti-file-spreadsheet icon"></i> {{ __('Import from Excel instead') }}</a>
+                </x-slot:actions>
+            @endunless
+        </x-page-header>
     </x-slot:header>
 
     <form method="POST" action="{{ $project->exists ? route('projects.update', $project) : route('projects.store') }}">

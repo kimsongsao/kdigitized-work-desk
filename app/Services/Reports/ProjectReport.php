@@ -6,6 +6,7 @@ use App\Enums\TaskStatus;
 use App\Models\Milestone;
 use App\Models\Project;
 use App\Models\Task;
+use App\Models\TaskHourSnapshot;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -43,7 +44,9 @@ class ProjectReport
      *
      * Days after today are null so the actual line stops at today while the ideal line runs on to the due date.
      *
-     * @return array{labels: list<string>, today: string, due: ?string, has_points: bool, tasks: array{remaining: list<?int>, scope: list<?int>, ideal: ?list<float>}, points: array{remaining: list<?int>, scope: list<?int>, ideal: ?list<float>}}|null
+     * Hours come from the recorded history of each task's remaining hours; scope is the planned hours.
+     *
+     * @return array{labels: list<string>, today: string, due: ?string, has_points: bool, has_hours: bool, tasks: array{remaining: list<?int>, scope: list<?int>, ideal: ?list<float>}, points: array{remaining: list<?int>, scope: list<?int>, ideal: ?list<float>}, hours: array{remaining: list<?float>, scope: list<?float>, ideal: ?list<float>}}|null
      */
     public function burndown(): ?array
     {
@@ -68,17 +71,22 @@ class ProjectReport
         $days = $this->days($start, $end);
         $totalTasks = $tasks->count();
         $totalPoints = (int) $tasks->sum('story_points');
+        $totalHours = (float) $tasks->sum('planned_hours');
+        $snapshots = $this->hourSnapshots();
 
-        $series = ['tasks' => ['remaining' => [], 'scope' => []], 'points' => ['remaining' => [], 'scope' => []]];
+        $series = ['tasks' => ['remaining' => [], 'scope' => []], 'points' => ['remaining' => [], 'scope' => []], 'hours' => ['remaining' => [], 'scope' => []]];
         $dated = $tasks->map(fn (Task $task): array => [
             'created' => $this->localDate($task->created_at)->toDateString(),
             'completed' => $task->completed_at ? $this->localDate($task->completed_at)->toDateString() : null,
             'points' => (int) $task->story_points,
+            'planned' => (float) $task->planned_hours,
+            'current' => (float) ($task->remaining_hours ?? $task->planned_hours),
+            'snapshots' => $snapshots->get($task->id, []),
         ]);
 
         foreach ($days as $day) {
             if ($day->greaterThan($today)) {
-                foreach (['tasks', 'points'] as $unit) {
+                foreach (['tasks', 'points', 'hours'] as $unit) {
                     $series[$unit]['remaining'][] = null;
                     $series[$unit]['scope'][] = null;
                 }
@@ -94,16 +102,20 @@ class ProjectReport
             $series['tasks']['remaining'][] = $remaining->count();
             $series['points']['scope'][] = $inScope->sum('points');
             $series['points']['remaining'][] = $remaining->sum('points');
+            $series['hours']['scope'][] = round($inScope->sum('planned'), 2);
+            $series['hours']['remaining'][] = round($remaining->sum(fn (array $task): float => $this->remainingHoursOn($task, $date)), 2);
         }
 
         $series['tasks']['ideal'] = $due ? $this->idealLine($days, $start, $due, $totalTasks) : null;
         $series['points']['ideal'] = $due ? $this->idealLine($days, $start, $due, $totalPoints) : null;
+        $series['hours']['ideal'] = $due ? $this->idealLine($days, $start, $due, $totalHours) : null;
 
         return [
             'labels' => $days->map(fn (CarbonImmutable $day): string => $day->toDateString())->all(),
             'today' => $today->toDateString(),
             'due' => $due?->toDateString(),
             'has_points' => $totalPoints > 0,
+            'has_hours' => $totalHours > 0,
             ...$series,
         ];
     }
@@ -111,13 +123,15 @@ class ProjectReport
     /**
      * Get the tasks and story points finished in each of the last weeks, oldest first. Weeks start on Monday.
      *
-     * @return array{labels: list<string>, tasks: list<int>, points: list<int>}
+     * Hours are the planned hours of the tasks finished that week.
+     *
+     * @return array{labels: list<string>, tasks: list<int>, points: list<int>, hours: list<float>}
      */
     public function velocity(int $weeks = 8): array
     {
         $thisWeek = $this->today()->startOfWeek(CarbonInterface::MONDAY);
         $done = $this->doneTasks();
-        $result = ['labels' => [], 'tasks' => [], 'points' => []];
+        $result = ['labels' => [], 'tasks' => [], 'points' => [], 'hours' => []];
 
         for ($offset = $weeks - 1; $offset >= 0; $offset--) {
             $weekStart = $thisWeek->subWeeks($offset);
@@ -126,6 +140,7 @@ class ProjectReport
             $result['labels'][] = $weekStart->toDateString();
             $result['tasks'][] = $inWeek->count();
             $result['points'][] = (int) $inWeek->sum('story_points');
+            $result['hours'][] = round((float) $inWeek->sum('planned_hours'), 2);
         }
 
         return $result;
@@ -179,7 +194,7 @@ class ProjectReport
     /**
      * Get each person's open work, overdue tasks and recently finished tasks. Unassigned work is the last row.
      *
-     * @return Collection<int, array{user: ?User, todo: int, in_progress: int, in_review: int, open_points: int, overdue: int, done_recently: int}>
+     * @return Collection<int, array{user: ?User, todo: int, in_progress: int, in_review: int, open_points: int, open_hours: float, overdue: int, done_recently: int}>
      */
     public function workload(int $recentDays = 30): Collection
     {
@@ -196,6 +211,7 @@ class ProjectReport
                 'in_progress' => $open->where('status', TaskStatus::InProgress)->count(),
                 'in_review' => $open->where('status', TaskStatus::InReview)->count(),
                 'open_points' => (int) $open->sum('story_points'),
+                'open_hours' => round((float) $open->sum('remaining_hours'), 2),
                 'overdue' => $open->filter(fn (Task $task): bool => $task->isOverdue())->count(),
                 'done_recently' => $tasks->whereNotNull('completed_at')->filter(fn (Task $task): bool => $this->localDate($task->completed_at)->greaterThanOrEqualTo($since))->count(),
             ];
@@ -220,7 +236,50 @@ class ProjectReport
     {
         return $this->tasks ??= $this->project->tasks()
             ->when($this->milestone, fn ($query, Milestone $milestone) => $query->whereBelongsTo($milestone))
-            ->get(['id', 'project_id', 'assignee_id', 'status', 'story_points', 'due_date', 'created_at', 'started_at', 'completed_at']);
+            ->get(['id', 'project_id', 'assignee_id', 'status', 'story_points', 'planned_hours', 'remaining_hours', 'due_date', 'created_at', 'started_at', 'completed_at']);
+    }
+
+    /**
+     * Get each task's remaining-hours history as [local date, hours] pairs, oldest first.
+     *
+     * @return Collection<int, list<array{0: string, 1: float}>>
+     */
+    private function hourSnapshots(): Collection
+    {
+        return TaskHourSnapshot::query()
+            ->whereIn('task_id', $this->tasks()->modelKeys())
+            ->orderBy('recorded_at')
+            ->orderBy('id')
+            ->get(['task_id', 'remaining_hours', 'recorded_at'])
+            ->groupBy('task_id')
+            ->map(fn (Collection $snapshots): array => $snapshots
+                ->map(fn (TaskHourSnapshot $snapshot): array => [$this->localDate($snapshot->recorded_at)->toDateString(), $snapshot->remaining_hours])
+                ->all());
+    }
+
+    /**
+     * Get a task's remaining hours at the end of the given local day: its last recorded value that day or before.
+     * Tasks without any history use their current value; hours estimated only later count as zero before that.
+     *
+     * @param  array{snapshots: list<array{0: string, 1: float}>, current: float}  $task
+     */
+    private function remainingHoursOn(array $task, string $date): float
+    {
+        if ($task['snapshots'] === []) {
+            return $task['current'];
+        }
+
+        $hours = 0.0;
+
+        foreach ($task['snapshots'] as [$day, $value]) {
+            if ($day > $date) {
+                break;
+            }
+
+            $hours = $value;
+        }
+
+        return $hours;
     }
 
     /**

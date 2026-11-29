@@ -47,6 +47,9 @@
                         <div class="progress-bar bg-{{ $project->color }}" style="width: {{ $progress }}%"></div>
                     </div>
                     <div class="text-secondary small mt-2">{{ __(':done of :total tasks done', ['done' => $project->done_tasks_count, 'total' => $project->tasks_count]) }}</div>
+                    @if ((float) $hours->planned > 0)
+                        <div class="text-secondary small"><i class="ti ti-hourglass"></i> {{ __(':remaining h left of :planned h', ['remaining' => (float) $hours->remaining + 0, 'planned' => (float) $hours->planned + 0]) }}</div>
+                    @endif
                 </div>
             </div>
         </div>

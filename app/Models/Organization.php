@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 
 #[Fillable(['name', 'allowed_email_domains', 'allow_self_registration', 'default_locale', 'timezone'])]
@@ -84,6 +85,30 @@ class Organization extends Model
     public function users(): HasMany
     {
         return $this->hasMany(User::class);
+    }
+
+    /**
+     * Get the company's single sign-on identity provider.
+     *
+     * @return HasOne<SsoConnection, $this>
+     */
+    public function ssoConnection(): HasOne
+    {
+        return $this->hasOne(SsoConnection::class);
+    }
+
+    /**
+     * Get the single sign-on connection people can sign in with: switched on, and included in the plan.
+     */
+    public function activeSsoConnection(): ?SsoConnection
+    {
+        if (! $this->is_active || ! $this->hasFeature(Feature::Sso)) {
+            return null;
+        }
+
+        $connection = SsoConnection::withoutGlobalScope('organization')->where('organization_id', $this->id)->first();
+
+        return $connection?->is_enabled ? $connection : null;
     }
 
     /**

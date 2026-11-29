@@ -15,6 +15,7 @@
             <div class="text-secondary mt-1">{{ __('Plan IT projects, split them into milestones and tasks, and follow them through to delivery.') }}</div>
             <x-slot:actions>
                 @can('create', App\Models\Project::class)
+                    <a href="{{ route('projects.import.create') }}" class="btn btn-outline-primary"><i class="ti ti-file-spreadsheet icon"></i> {{ __('Import from Excel') }}</a>
                     <a href="{{ route('projects.create') }}" class="btn btn-primary"><i class="ti ti-plus icon"></i> {{ __('New project') }}</a>
                 @endcan
             </x-slot:actions>

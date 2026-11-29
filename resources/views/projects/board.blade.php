@@ -45,7 +45,10 @@
                 <header class="task-board-column-header">
                     <span class="status-dot bg-{{ $status->color() }}"></span>
                     <h3 id="column-{{ $value }}" class="mb-0 fs-4">{{ $status->label() }}</h3>
-                    <span class="text-secondary small ms-auto" title="{{ __('Story points') }}" data-column-points @if (! $tasks->sum('story_points')) hidden @endif>{{ $tasks->sum('story_points') }} {{ __('pt') }}</span>
+                    <span class="d-flex gap-2 ms-auto text-secondary small">
+                        <span title="{{ __('Remaining hours') }}" data-column-hours @if (! $tasks->sum('remaining_hours')) hidden @endif>{{ $tasks->sum('remaining_hours') + 0 }}{{ __('h') }}</span>
+                        <span title="{{ __('Story points') }}" data-column-points @if (! $tasks->sum('story_points')) hidden @endif>{{ $tasks->sum('story_points') }} {{ __('pt') }}</span>
+                    </span>
                     <span class="badge bg-secondary-lt" data-column-count>{{ $tasks->count() }}</span>
                 </header>
 

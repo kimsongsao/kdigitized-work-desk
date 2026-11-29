@@ -9,6 +9,11 @@ enum SocialProvider: string
     case Telegram = 'telegram';
 
     /**
+     * A company's own identity provider. It is configured per company, so it never shows as a social login button.
+     */
+    case Sso = 'sso';
+
+    /**
      * Get the provider's display name.
      */
     public function label(): string
@@ -17,6 +22,7 @@ enum SocialProvider: string
             self::Google => 'Google',
             self::Facebook => 'Facebook',
             self::Telegram => 'Telegram',
+            self::Sso => __('Single sign-on'),
         };
     }
 
@@ -34,6 +40,7 @@ enum SocialProvider: string
     public function isConfigured(): bool
     {
         return match ($this) {
+            self::Sso => false,
             self::Telegram => filled(config('services.telegram.bot_token')) && filled(config('services.telegram.bot_username')),
             default => filled(config("services.{$this->value}.client_id")) && filled(config("services.{$this->value}.client_secret")),
         };

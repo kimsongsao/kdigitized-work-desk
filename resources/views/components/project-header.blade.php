@@ -64,9 +64,15 @@
                                 <button type="submit" class="btn {{ $style }}"><i class="ti {{ $icon }} icon"></i> {{ $label }}</button>
                             </form>
                         @endforeach
+                    @endif
+                    @if ($canUpdate || $user->can('work', $project))
                         <div class="dropdown">
                             <button type="button" class="btn btn-icon" data-bs-toggle="dropdown" aria-label="{{ __('More actions') }}"><i class="ti ti-dots-vertical"></i></button>
                             <div class="dropdown-menu dropdown-menu-end">
+                                @can('work', $project)
+                                    <a href="{{ route('projects.tasks-import.create', $project) }}" class="dropdown-item"><i class="ti ti-file-spreadsheet icon dropdown-item-icon"></i> {{ __('Import tasks from Excel') }}</a>
+                                @endcan
+                                @if ($canUpdate)
                                 <a href="{{ route('projects.edit', $project) }}" class="dropdown-item"><i class="ti ti-pencil icon dropdown-item-icon"></i> {{ __('Edit project') }}</a>
                                 @foreach ($secondary as $status => [$label, $icon, $style, $confirm])
                                     <form method="POST" action="{{ route('projects.status.update', $project) }}" data-confirm="{{ $confirm }}">
@@ -84,6 +90,7 @@
                                         <button type="submit" class="dropdown-item text-danger"><i class="ti ti-trash icon dropdown-item-icon"></i> {{ __('Delete project') }}</button>
                                     </form>
                                 @endcan
+                                @endif
                             </div>
                         </div>
                     @endif

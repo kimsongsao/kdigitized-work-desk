@@ -84,6 +84,25 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Enterprise Single Sign-On
+    |--------------------------------------------------------------------------
+    |
+    | Enterprise companies can connect their own OpenID Connect identity
+    | provider, such as Keycloak, Microsoft Entra ID or Okta. WorkDesk fetches
+    | the provider's settings from its issuer URL, so by default only public
+    | HTTPS addresses are allowed. Self-hosted installations whose identity
+    | provider lives on the internal network can allow private addresses.
+    |
+    */
+
+    'sso' => [
+        'allow_private_network' => (bool) env('HELPDESK_SSO_ALLOW_PRIVATE_NETWORK', false),
+        'discovery_cache_seconds' => 3600,
+        'timeout_seconds' => 5,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Attachments
     |--------------------------------------------------------------------------
     |

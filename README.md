@@ -41,8 +41,9 @@ Built by [Kdigitized Solutions](https://kdigitized.com).
 
 - **Projects** with an owner, team, members, colour, start and due dates, and a status (Planning → Active → On Hold → Completed / Cancelled) with enforced transitions.
 - **Milestones** that track progress from their tasks and flag when they are overdue.
-- **Tasks** with an assignee, priority, **story points**, due date and discussion, shown as a list or on a drag-and-drop **Kanban board** (To Do, In Progress, In Review, Done). The board has instant search (press `/`) and point totals per column; task details save as soon as they change.
-- **Project reports** for the whole project or one milestone: **burndown** (tasks or story points, with ideal and scope lines), weekly **velocity**, a finish-date **forecast**, **cycle and lead time**, and per-person **workload**.
+- **Tasks** with an assignee, priority, **story points**, **planned and remaining hours**, due date and discussion, shown as a list or on a drag-and-drop **Kanban board** (To Do, In Progress, In Review, Done). The board has instant search (press `/`) and point totals per column; task details save as soon as they change.
+- **Excel import**: download a template (with dropdowns for status, priority, milestone and assignee), fill it in, and upload it to set up a whole project, or to add milestones and tasks to an existing one. Every row is checked first; nothing is saved until the file is valid.
+- **Project reports** for the whole project or one milestone: **burndown** (tasks, hours or story points, with ideal and scope lines; hours use the recorded history of each task's remaining hours), weekly **velocity**, a finish-date **forecast**, **cycle and lead time**, and per-person **workload**.
 - Turn a help desk **ticket into a task**: create a task from the ticket page and both stay linked.
 - Progress bars and overdue counts for every project and milestone, plus *My project tasks* on the dashboard.
 - Assignees are notified in-app and by email.
@@ -79,6 +80,7 @@ Built by [Kdigitized Solutions](https://kdigitized.com).
 - Self-service company sign-up with a starting template: General, IT support, Customer service, HR or Facilities.
 - Employees join through the company's join link or an allowed email domain.
 - Sign in with email and password, **Google**, **Facebook** or **Telegram**.
+- **Enterprise single sign-on** over OpenID Connect: each company connects its own identity provider (Keycloak, Microsoft Entra ID, Okta or an in-house IAM). People sign in with their work email or the company's direct link, and first-time users get an account with the default role.
 - Roles with 19 fine-grained permissions, editable per company.
 - Self-service profile: name, email, department, language, time zone, profile photo (with cropping), password, and connected social accounts.
 - Platform console for the operator: every company, plan changes, suspension, onboarding.
@@ -219,6 +221,20 @@ A provider's button only appears on the login page once its credentials are set.
 - Telegram's login popup only works on the domain registered with BotFather, so use a real domain or a tunnel, not plain `localhost`.
 - New social users need a company to join: either the join link they arrived from, or a company that accepts their verified email domain.
 
+### Single sign-on (Enterprise)
+
+An administrator opens **Organization settings → Single sign-on** and enters the identity provider's issuer URL, client ID and client secret. WorkDesk reads the endpoints from `/.well-known/openid-configuration` and checks them before saving.
+
+For **Keycloak**:
+
+1. In the realm, create a client with *Client authentication* on and *Standard flow* enabled.
+2. Set *Valid redirect URIs* to `https://your-domain/sso/callback` (shown on the settings page).
+3. Copy the client ID and the secret from the *Credentials* tab. The issuer URL is `https://keycloak-host/realms/<realm>`.
+
+People sign in from **Sign in with SSO** on the login page (by work email), or from the company's direct link `https://your-domain/sso/<company-slug>`. The flow uses the authorization code grant with PKCE.
+
+Issuer URLs must be public HTTPS addresses, because the server fetches them. For a self-hosted install whose IdP is on the internal network, set `HELPDESK_SSO_ALLOW_PRIVATE_NETWORK=true`.
+
 ### Help desk settings
 
 [`config/helpdesk.php`](config/helpdesk.php) holds:
@@ -235,6 +251,7 @@ A provider's button only appears on the login page once its credentials are set.
 | `HELPDESK_DEFAULT_ROLE` | `requester` | Role given to people who sign up themselves |
 | `HELPDESK_TIMEZONE` | `Asia/Phnom_Penh` | Time zone for new companies until they choose their own |
 | `HELPDESK_ATTACHMENTS_DISK` | `local` | Private disk for attachments |
+| `HELPDESK_SSO_ALLOW_PRIVATE_NETWORK` | `false` | Allow SSO identity providers on private addresses and plain HTTP. Only for self-hosted installs whose Keycloak or IAM is on the internal network |
 
 ### Mail and queues
 
@@ -392,7 +409,8 @@ vendor/bin/pint
 - [x] Projects, milestones and Kanban task boards linked to tickets
 - [ ] Audit log and full data export
 - [ ] Email to ticket and knowledge base
-- [ ] Enterprise SSO (Microsoft Entra ID, SAML 2.0)
+- [x] Enterprise SSO over OpenID Connect (Keycloak, Entra ID, Okta, in-house IAM)
+- [ ] SAML 2.0, SSO group-to-role mapping, enforced SSO
 - [ ] Online billing for plans
 
 ---

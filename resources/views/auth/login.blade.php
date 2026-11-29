@@ -6,7 +6,13 @@
         <div class="alert alert-danger" role="alert"><i class="ti ti-alert-circle me-1"></i> {{ $message }}</div>
     @enderror
 
+    <a href="{{ route('sso.create') }}" class="btn btn-social w-100 mb-2"><i class="ti ti-key fs-2 text-primary"></i> {{ __('Sign in with SSO') }}</a>
+
     <x-social-login />
+
+    @if (App\Enums\SocialProvider::enabled() === [])
+        <div class="hr-text my-4 text-secondary">{{ __('or log in with email') }}</div>
+    @endif
 
     <form method="POST" action="{{ route('login') }}" novalidate>
         @csrf

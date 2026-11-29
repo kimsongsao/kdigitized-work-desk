@@ -83,6 +83,18 @@
                                 <x-field-error name="story_points" />
                             </div>
                         </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label" for="planned_hours">{{ __('Planned hours') }}</label>
+                                <input id="planned_hours" name="planned_hours" type="number" min="0" max="9999" step="0.25" inputmode="decimal" value="{{ old('planned_hours', $task->planned_hours) }}" placeholder="—" @class(['form-control', 'is-invalid' => $errors->has('planned_hours')])>
+                                <x-field-error name="planned_hours" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label" for="remaining_hours">{{ __('Remaining hours') }}</label>
+                                <input id="remaining_hours" name="remaining_hours" type="number" min="0" max="9999" step="0.25" inputmode="decimal" value="{{ old('remaining_hours', $task->remaining_hours) }}" placeholder="{{ $task->exists ? '—' : __('Same as planned') }}" @class(['form-control', 'is-invalid' => $errors->has('remaining_hours')])>
+                                <x-field-error name="remaining_hours" />
+                            </div>
+                        </div>
                         <div>
                             <label class="form-label" for="ticket">{{ __('Related ticket') }} <span class="form-label-description">{{ __('Optional') }}</span></label>
                             <input id="ticket" name="ticket" type="text" value="{{ old('ticket', $task->ticket?->reference) }}" placeholder="HD-00042" @class(['form-control', 'is-invalid' => $errors->has('ticket_id')])>

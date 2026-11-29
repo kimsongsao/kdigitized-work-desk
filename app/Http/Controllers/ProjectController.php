@@ -99,6 +99,7 @@ class ProjectController extends Controller
                 'tasks as done_tasks_count' => fn ($query) => $query->where('status', TaskStatus::Done),
             ])->get(),
             'statusCounts' => $project->tasks()->toBase()->selectRaw('status, count(*) as aggregate')->groupBy('status')->pluck('aggregate', 'status'),
+            'hours' => $project->tasks()->toBase()->selectRaw('coalesce(sum(planned_hours), 0) as planned, coalesce(sum(remaining_hours), 0) as remaining')->first(),
             'recentTasks' => $project->tasks()->with(['assignee', 'milestone'])->latest('updated_at')->limit(6)->get(),
             'upcomingTasks' => $project->tasks()->open()->whereNotNull('due_date')->with(['assignee'])->orderBy('due_date')->limit(6)->get(),
         ]);

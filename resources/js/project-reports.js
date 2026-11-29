@@ -20,7 +20,7 @@ const integerAxis = (max) => ({
     min: 0,
     forceNiceScale: true,
     tickAmount: Math.max(1, Math.min(Math.ceil(max), 5)),
-    labels: { formatter: (value) => Math.round(value) },
+    labels: { formatter: (value) => Math.round(value * 10) / 10 },
 });
 
 const burndownSeries = (unit) => {

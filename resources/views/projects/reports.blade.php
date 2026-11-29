@@ -4,6 +4,7 @@
     $scopeName = $milestone?->name ?? __('Whole project');
     $openTasks = $forecast['remaining'];
     $openPoints = $workload->sum('open_points');
+    $openHours = round($workload->sum('open_hours'), 2);
     $formatDay = fn (string $day): string => Carbon::parse($day)->translatedFormat('j M');
 @endphp
 
@@ -24,12 +25,18 @@
                 <noscript><button type="submit" class="btn">{{ __('Show') }}</button></noscript>
             </form>
         @endif
-        @if ($burndown && $burndown['has_points'])
+        @if ($burndown && ($burndown['has_points'] || $burndown['has_hours']))
             <div class="btn-group ms-md-auto" role="group" aria-label="{{ __('Measure work in') }}" data-unit-toggle>
                 <input type="radio" class="btn-check" name="unit" id="unit-tasks" value="tasks" autocomplete="off" checked>
                 <label for="unit-tasks" class="btn"><i class="ti ti-list-check icon"></i> {{ __('Tasks') }}</label>
-                <input type="radio" class="btn-check" name="unit" id="unit-points" value="points" autocomplete="off">
-                <label for="unit-points" class="btn"><i class="ti ti-chart-dots-3 icon"></i> {{ __('Story points') }}</label>
+                @if ($burndown['has_hours'])
+                    <input type="radio" class="btn-check" name="unit" id="unit-hours" value="hours" autocomplete="off">
+                    <label for="unit-hours" class="btn"><i class="ti ti-hourglass icon"></i> {{ __('Hours') }}</label>
+                @endif
+                @if ($burndown['has_points'])
+                    <input type="radio" class="btn-check" name="unit" id="unit-points" value="points" autocomplete="off">
+                    <label for="unit-points" class="btn"><i class="ti ti-chart-dots-3 icon"></i> {{ __('Story points') }}</label>
+                @endif
             </div>
         @endif
     </div>
@@ -43,6 +50,7 @@
                     <div class="text-secondary small">
                         {{ trans_choice('{0} No open tasks|{1} 1 open task|[2,*] :count open tasks', $openTasks, ['count' => $openTasks]) }}
                         @if ($openPoints > 0) · {{ trans_choice('{1} 1 point|[0,*] :count points', $openPoints, ['count' => $openPoints]) }} @endif
+                        @if ($openHours > 0) · {{ __(':hours h', ['hours' => $openHours]) }} @endif
                     </div>
                 </div>
             </div>
@@ -148,6 +156,7 @@
                                 <th class="text-end">{{ __('To Do') }}</th>
                                 <th class="text-end">{{ __('In Progress') }}</th>
                                 <th class="text-end">{{ __('In Review') }}</th>
+                                <th class="text-end">{{ __('Hours') }}</th>
                                 <th class="text-end">{{ __('Points') }}</th>
                                 <th class="text-end">{{ __('Overdue') }}</th>
                                 <th class="text-end">{{ __('Done') }}</th>
@@ -171,6 +180,7 @@
                                     <td class="text-end">{{ $row['todo'] }}</td>
                                     <td class="text-end">{{ $row['in_progress'] }}</td>
                                     <td class="text-end">{{ $row['in_review'] }}</td>
+                                    <td class="text-end text-secondary">{{ $row['open_hours'] ? __(':hours h', ['hours' => $row['open_hours'] + 0]) : '—' }}</td>
                                     <td class="text-end text-secondary">{{ $row['open_points'] ?: '—' }}</td>
                                     <td class="text-end">@if ($row['overdue'] > 0)<span class="text-red">{{ $row['overdue'] }}</span>@else 0 @endif</td>
                                     <td class="text-end">{{ $row['done_recently'] }}</td>
@@ -194,6 +204,7 @@
                 'today' => __('Today'),
                 'tasks' => __('Tasks'),
                 'points' => __('Story points'),
+                'hours' => __('Hours'),
                 'weekOf' => __('Week of'),
             ],
         ];

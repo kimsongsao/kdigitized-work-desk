@@ -151,8 +151,9 @@
                 <div class="list-group list-group-flush">
                     @foreach ($providers as $provider)
                         @php($account = $socialAccounts->get($provider->value))
+                        @continue($provider === App\Enums\SocialProvider::Sso && ! $account)
                         <div class="list-group-item d-flex align-items-center gap-3">
-                            <i class="ti ti-brand-{{ $provider->value }} fs-1 text-secondary"></i>
+                            <i class="ti {{ $provider === App\Enums\SocialProvider::Sso ? 'ti-key' : 'ti-brand-'.$provider->value }} fs-1 text-secondary"></i>
                             <div class="flex-fill">
                                 <div class="fw-medium">{{ $provider->label() }}</div>
                                 <div class="text-secondary small">

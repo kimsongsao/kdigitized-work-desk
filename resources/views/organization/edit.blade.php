@@ -64,6 +64,22 @@
         </div>
 
         <div class="col-lg-5">
+            @if ($organization->hasFeature(App\Enums\Feature::Sso))
+                <a href="{{ route('organization.sso.edit') }}" class="card card-link mb-3">
+                    <div class="card-body d-flex align-items-center gap-3">
+                        <span class="avatar bg-primary-lt"><i class="ti ti-key"></i></span>
+                        <div class="flex-fill">
+                            <div class="fw-medium">{{ __('Single sign-on') }}</div>
+                            <div class="text-secondary small">{{ __('Connect Keycloak, Entra ID, Okta or your own IAM.') }}</div>
+                        </div>
+                        @if ($organization->ssoConnection?->is_enabled)
+                            <span class="badge bg-green-lt">{{ __('On') }}</span>
+                        @else
+                            <span class="badge bg-secondary-lt">{{ __('Off') }}</span>
+                        @endif
+                    </div>
+                </a>
+            @endif
             <div class="card">
                 <div class="card-header">
                     <h3 class="card-title">{{ __('Plan & usage') }}</h3>

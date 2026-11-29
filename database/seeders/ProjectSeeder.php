@@ -75,6 +75,7 @@ class ProjectSeeder extends Seeder
                     'milestone_id' => $milestone->id,
                     'due_date' => today()->addDays($dueInDays),
                     'story_points' => fake()->randomElement([1, 2, 3, 5, 8]),
+                    'planned_hours' => fake()->randomElement([2, 4, 6, 8, 12, 16]),
                 ]);
                 $task->creator()->associate($owner);
                 $task->position = $positions[$status->value] = ($positions[$status->value] ?? 0) + 1;
@@ -102,8 +103,23 @@ class ProjectSeeder extends Seeder
             default => now()->subDays(fake()->numberBetween(1, 5))->max($createdAt),
         };
 
+        $remaining = match ($task->status) {
+            TaskStatus::Todo => $task->planned_hours,
+            TaskStatus::Done => 0,
+            default => round($task->planned_hours * fake()->randomElement([0.25, 0.5, 0.75])),
+        };
+
         $task->timestamps = false;
-        $task->forceFill(['created_at' => $createdAt, 'started_at' => $startedAt, 'completed_at' => $doneAt, 'updated_at' => $doneAt ?? $startedAt ?? $createdAt])->saveQuietly();
+        $task->forceFill(['created_at' => $createdAt, 'started_at' => $startedAt, 'completed_at' => $doneAt, 'remaining_hours' => $remaining, 'updated_at' => $doneAt ?? $startedAt ?? $createdAt])->saveQuietly();
+
+        $task->hourSnapshots()->delete();
+        $task->hourSnapshots()->create(['remaining_hours' => $task->planned_hours, 'recorded_at' => $createdAt]);
+        if ($startedAt !== null && $task->status !== TaskStatus::Done) {
+            $task->hourSnapshots()->create(['remaining_hours' => $remaining, 'recorded_at' => $startedAt->copy()->addDay()->min(now())]);
+        }
+        if ($doneAt !== null) {
+            $task->hourSnapshots()->create(['remaining_hours' => 0, 'recorded_at' => $doneAt]);
+        }
     }
 
     /**

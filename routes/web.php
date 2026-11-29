@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\JoinOrganizationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\SocialLoginController;
+use App\Http\Controllers\Auth\SsoController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartmentController;
@@ -16,11 +17,13 @@ use App\Http\Controllers\Platform\OrganizationController as PlatformOrganization
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectBoardController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\ProjectImportController;
 use App\Http\Controllers\ProjectReportController;
 use App\Http\Controllers\ProjectStatusController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SlaPolicyController;
+use App\Http\Controllers\SsoSettingsController;
 use App\Http\Controllers\TaskCommentController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TeamController;
@@ -46,6 +49,11 @@ Route::middleware('guest')->group(function () {
 
     Route::get('/auth/{provider}/redirect', [SocialLoginController::class, 'redirect'])->name('social.redirect');
     Route::get('/auth/{provider}/callback', [SocialLoginController::class, 'callback'])->middleware('throttle:10,1')->name('social.callback');
+
+    Route::get('/sso', [SsoController::class, 'create'])->name('sso.create');
+    Route::post('/sso', [SsoController::class, 'lookup'])->middleware('throttle:10,1')->name('sso.lookup');
+    Route::get('/sso/callback', [SsoController::class, 'callback'])->middleware('throttle:10,1')->name('sso.callback');
+    Route::get('/sso/{organization}', [SsoController::class, 'redirect'])->middleware('throttle:20,1')->name('sso.redirect');
 });
 
 Route::middleware(['auth', 'active', 'tenant'])->group(function () {
@@ -61,7 +69,13 @@ Route::middleware(['auth', 'active', 'tenant'])->group(function () {
 
     Route::get('/attachments/{attachment}', [TicketAttachmentController::class, 'show'])->name('attachments.show');
 
+    Route::get('/projects/import', [ProjectImportController::class, 'create'])->name('projects.import.create');
+    Route::get('/projects/import/template', [ProjectImportController::class, 'template'])->name('projects.import.template');
+    Route::post('/projects/import', [ProjectImportController::class, 'store'])->middleware('throttle:10,1')->name('projects.import.store');
     Route::resource('projects', ProjectController::class);
+    Route::get('/projects/{project}/import', [ProjectImportController::class, 'createForProject'])->name('projects.tasks-import.create');
+    Route::get('/projects/{project}/import/template', [ProjectImportController::class, 'templateForProject'])->name('projects.tasks-import.template');
+    Route::post('/projects/{project}/import', [ProjectImportController::class, 'storeForProject'])->middleware('throttle:10,1')->name('projects.tasks-import.store');
     Route::patch('/projects/{project}/status', [ProjectStatusController::class, 'update'])->name('projects.status.update');
     Route::get('/projects/{project}/board', [ProjectBoardController::class, 'show'])->name('projects.board');
     Route::patch('/projects/{project}/board', [ProjectBoardController::class, 'update'])->name('projects.board.update');
@@ -102,6 +116,8 @@ Route::middleware(['auth', 'active', 'tenant'])->group(function () {
     Route::middleware('can:organization.manage')->group(function () {
         Route::get('/organization', [OrganizationSettingsController::class, 'edit'])->name('organization.edit');
         Route::put('/organization', [OrganizationSettingsController::class, 'update'])->name('organization.update');
+        Route::get('/organization/sso', [SsoSettingsController::class, 'edit'])->middleware('feature:sso')->name('organization.sso.edit');
+        Route::put('/organization/sso', [SsoSettingsController::class, 'update'])->middleware('feature:sso')->name('organization.sso.update');
     });
 
     Route::prefix('platform')->name('platform.')->middleware('can:platform.manage')->group(function () {

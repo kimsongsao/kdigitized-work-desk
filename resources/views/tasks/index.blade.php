@@ -63,6 +63,7 @@
                         <th>{{ __('Status') }}</th>
                         <th>{{ __('Priority') }}</th>
                         <th>{{ __('Assignee') }}</th>
+                        <th class="text-end text-nowrap">{{ __('Hours') }}</th>
                         <th>{{ __('Due date') }}</th>
                     </tr>
                 </thead>
@@ -86,11 +87,12 @@
                                     <span class="text-secondary fst-italic">{{ __('Unassigned') }}</span>
                                 @endif
                             </td>
+                            <td class="text-end text-nowrap text-secondary" title="{{ __('Remaining hours') }} / {{ __('Planned hours') }}">{{ $task->planned_hours !== null ? (($task->remaining_hours ?? 0) + 0).' / '.($task->planned_hours + 0).__('h') : '—' }}</td>
                             <td><x-due-date :date="$task->due_date" :overdue="$task->isOverdue()" :done="$task->status === TaskStatus::Done" /></td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5">
+                            <td colspan="6">
                                 <x-empty-state icon="ti-list-check" :title="array_filter($filters) ? __('No tasks match these filters') : __('No tasks yet')" :subtitle="array_filter($filters) ? null : __('Break the work into small tasks that one person can finish.')">
                                     @can('work', $project)
                                         <x-slot:action>
