@@ -16,7 +16,11 @@ RUN npm ci --no-audit --no-fund
 COPY vite.config.js ./
 COPY resources ./resources
 COPY public ./public
-RUN npm run build
+# The Inter and Kantumruy Pro fonts are committed (see resources/fonts/README.md), so the build never needs to
+# reach fonts.bunny.net. That server is often blocked on company networks.
+RUN mkdir -p node_modules/.cache/laravel-vite-plugin \
+    && cp -r resources/fonts/vite-cache node_modules/.cache/laravel-vite-plugin/fonts \
+    && npm run build
 
 FROM composer:2 AS vendor
 # Set COMPOSER_DEV=1 to include dev packages (needed for `db:seed` demo data on a test server).
