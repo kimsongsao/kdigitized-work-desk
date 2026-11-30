@@ -8,6 +8,7 @@
 
         <title>{{ $title ? "{$title} · " : '' }}{{ __(config('app.name')) }}</title>
 
+        <x-favicon />
         <x-theme-script />
         @fonts
         @vite(['resources/css/app.css', 'resources/js/app.js'])

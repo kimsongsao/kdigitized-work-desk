@@ -1,6 +1,6 @@
 # WorkDesk
 
-A multi-tenant help desk and project management app for companies of every size, from a small café answering customer questions to an enterprise IT, HR or software team. Each company gets its own isolated workspace with tickets, SLAs, workflow automation, projects with task boards, reports and an API, in **English and Khmer**.
+A multi-tenant help desk and project management app for companies of every size, from a small café answering customer questions to an enterprise IT, HR or software team. Each company gets its own isolated workspace with tickets, SLAs, workflow automation, projects with task boards and burndown charts, reports, an API and single sign-on, in **English and Khmer**.
 
 Built by [Kdigitized Solutions](https://kdigitized.com).
 
@@ -41,13 +41,25 @@ Built by [Kdigitized Solutions](https://kdigitized.com).
 
 - **Projects** with an owner, team, members, colour, start and due dates, and a status (Planning → Active → On Hold → Completed / Cancelled) with enforced transitions.
 - **Milestones** that track progress from their tasks and flag when they are overdue.
-- **Tasks** with an assignee, priority, **story points**, **planned and remaining hours**, due date and discussion, shown as a list or on a drag-and-drop **Kanban board** (To Do, In Progress, In Review, Done). The board has instant search (press `/`) and point totals per column; task details save as soon as they change.
-- **Excel import**: download a template (with dropdowns for status, priority, milestone and assignee), fill it in, and upload it to set up a whole project, or to add milestones and tasks to an existing one. Every row is checked first; nothing is saved until the file is valid.
-- **Project reports** for the whole project or one milestone: **burndown** (tasks, hours or story points, with ideal and scope lines; hours use the recorded history of each task's remaining hours), weekly **velocity**, a finish-date **forecast**, **cycle and lead time**, and per-person **workload**.
+- **Tasks** with an assignee, priority, due date, discussion and three ways to size the work:
+  - **Story points** (0–100).
+  - **Planned hours**, the estimate.
+  - **Remaining hours**, which start at the plan, drop to zero when the task is done and return to the plan if it is reopened. Every change is recorded for the hours burndown.
+- A drag-and-drop **Kanban board** (To Do, In Progress, In Review, Done) or a filterable list. The board has instant search (press `/`) and remaining hours and points per column. On the task page, details save as soon as they change.
+- **Excel import**:
+  - Download a template with dropdowns for status, priority, milestone and assignee, fill it in, and upload it.
+  - Set up a whole new project, or add milestones and tasks to an existing one.
+  - Every row is checked first, and nothing is saved until the whole file is valid. Problems are listed by sheet and row.
+  - Assignees are matched by email and added to the project. Status and priority can be written in English or Khmer.
+- **Project reports** for the whole project or one milestone:
+  - **Burndown** in tasks, hours or story points, with ideal and total-scope lines.
+  - Weekly **velocity**, and a finish-date **forecast** based on the last four weeks.
+  - **Cycle time** (start to done) and **lead time** (created to done).
+  - Per-person **workload**: open tasks by status, remaining hours, overdue tasks and tasks done in the last 30 days.
 - Turn a help desk **ticket into a task**: create a task from the ticket page and both stay linked.
 - Progress bars and overdue counts for every project and milestone, plus *My project tasks* on the dashboard.
-- Assignees are notified in-app and by email.
-- Two permissions: *Work on the projects they are a member of* and *Create and manage all projects*. Projects are available on every plan.
+- Assignees are notified in-app and by email. Tasks created by an Excel import don't send notifications, so a large import doesn't flood inboxes.
+- Two permissions: *Work on the projects they are a member of* and *Create and manage all projects*. Projects and project reports are available on every plan.
 
 ### Service levels and escalation
 
@@ -80,7 +92,7 @@ Built by [Kdigitized Solutions](https://kdigitized.com).
 - Self-service company sign-up with a starting template: General, IT support, Customer service, HR or Facilities.
 - Employees join through the company's join link or an allowed email domain.
 - Sign in with email and password, **Google**, **Facebook** or **Telegram**.
-- **Enterprise single sign-on** over OpenID Connect: each company connects its own identity provider (Keycloak, Microsoft Entra ID, Okta or an in-house IAM). People sign in with their work email or the company's direct link, and first-time users get an account with the default role.
+- **Enterprise single sign-on** over OpenID Connect: each company connects its own identity provider (Keycloak, Microsoft Entra ID, Okta or an in-house IAM). People sign in with their work email or the company's direct link, and first-time users get an account with the default role. See [Single sign-on](#single-sign-on-enterprise).
 - Roles with 19 fine-grained permissions, editable per company.
 - Self-service profile: name, email, department, language, time zone, profile photo (with cropping), password, and connected social accounts.
 - Platform console for the operator: every company, plan changes, suspension, onboarding.
@@ -88,6 +100,7 @@ Built by [Kdigitized Solutions](https://kdigitized.com).
 ### Experience
 
 - Tabler UI with light and dark mode, responsive down to phone width.
+- Split-screen sign-in pages: the email and password form comes first, with SSO and social logins below it.
 - Dates are stored in UTC and shown in each person's local time zone. Each company has a time zone, people can override it in their profile, and new sign-ups pick up the browser's zone automatically.
 - In-app and email notifications, delivered in each recipient's own language.
 
@@ -102,12 +115,14 @@ Plans are enforced in the app. There is no payment integration yet; the platform
 | Support agents | 3 | 25 | Unlimited |
 | Tickets, attachments, voice, knowledge base | ✓ | ✓ | ✓ |
 | Projects, milestones & task boards | ✓ | ✓ | ✓ |
+| Project reports (burndown, velocity, workload) & Excel import | ✓ | ✓ | ✓ |
 | SLA policies & escalation | | ✓ | ✓ |
 | Workflow automation | | ✓ | ✓ |
-| Reports & analytics | | ✓ | ✓ |
+| Help desk reports & analytics | | ✓ | ✓ |
 | REST API | | ✓ | ✓ |
 | Agent teams, email to ticket | | ✓ | ✓ |
-| Audit log, data export, SSO | | | ✓ |
+| Single sign-on (OpenID Connect) | | | ✓ |
+| Audit log, data export | | | ✓ |
 
 Features outside a company's plan are hidden from the menu, and their pages and API endpoints return `403`. Plan limits live in [`app/Enums/Plan.php`](app/Enums/Plan.php).
 
@@ -119,8 +134,9 @@ Features outside a company's plan are hidden from the menu, and their pages and 
 |---|---|
 | Backend | PHP 8.3+ (8.4 recommended), Laravel 13 |
 | Database | PostgreSQL (uses `jsonb`, `generate_series` and `FILTER` aggregates) |
-| Auth | Session auth, Laravel Sanctum (API tokens), Laravel Socialite (Google, Facebook), Telegram Login Widget |
+| Auth | Session auth, Laravel Sanctum (API tokens), Laravel Socialite (Google, Facebook, and a generic OpenID Connect provider for SSO), Telegram Login Widget |
 | Frontend | Blade, Tabler 1.x, Tabler Icons, ApexCharts, Vite |
+| Spreadsheets | PhpSpreadsheet (Excel templates and imports) |
 | Fonts | Inter, Kantumruy Pro (Khmer) |
 | Tests | Pest |
 
@@ -130,7 +146,7 @@ Features outside a company's plan are hidden from the menu, and their pages and 
 
 ### Requirements
 
-- PHP 8.3+ with the `pdo_pgsql`, `zip`, `openssl` and `fileinfo` extensions
+- PHP 8.3+ with the `pdo_pgsql`, `openssl`, `fileinfo`, `mbstring`, `intl`, `gd`, `zip` and XML (`dom`, `simplexml`, `xmlreader`, `xmlwriter`) extensions. Most PHP installs include these; `gd`, `intl` and `zip` are the ones most often missing.
 - Composer
 - Node.js 20+ and npm
 - PostgreSQL 14+
@@ -200,7 +216,7 @@ The seeder creates three companies. Every password is `password`.
 | `cafe@example.com` | Sunrise Café | Free | Administrator |
 | `staff@example.com` | Sunrise Café | Free | Support Agent |
 
-Acme Corporation also gets four sample software projects (Customer Portal v2, CI/CD Pipeline Migration, Mobile Help Desk App, API Security Hardening) with milestones, tasks in every board column and comments.
+Acme Corporation also gets four sample software projects (Customer Portal v2, CI/CD Pipeline Migration, Mobile Help Desk App, API Security Hardening). They include milestones, tasks in every board column, comments, story points and planned hours. Task history is spread over the project timeline, so the burndown, velocity and forecast charts have data to show.
 
 Reset the demo data at any time with `php artisan migrate:fresh --seed`.
 
@@ -231,7 +247,12 @@ For **Keycloak**:
 2. Set *Valid redirect URIs* to `https://your-domain/sso/callback` (shown on the settings page).
 3. Copy the client ID and the secret from the *Credentials* tab. The issuer URL is `https://keycloak-host/realms/<realm>`.
 
-People sign in from **Sign in with SSO** on the login page (by work email), or from the company's direct link `https://your-domain/sso/<company-slug>`. The flow uses the authorization code grant with PKCE.
+People sign in from **Company single sign-on (SSO)** on the login page (by work email), or from the company's direct link `https://your-domain/sso/<company-slug>`.
+
+- **Flow:** the authorization code grant with PKCE. The client secret is sent in the token request body (`client_secret_post`), and the person's details come from the provider's userinfo endpoint. Request the `openid`, `email` and `profile` scopes.
+- **Accounts:** an identity seen before signs in to its account. Otherwise the account with the same email in that company is linked, or a new one is created with the company's default role. An email that belongs to another company is refused.
+- **Password and social sign-in** keep working alongside SSO.
+- **Secrets:** client secrets are stored encrypted with the app key.
 
 Issuer URLs must be public HTTPS addresses, because the server fetches them. For a self-hosted install whose IdP is on the internal network, set `HELPDESK_SSO_ALLOW_PRIVATE_NETWORK=true`.
 
@@ -304,11 +325,15 @@ One database is shared by all companies; every company-owned table has an `organ
 |---|---|
 | Ticket actions (create, update, reply, escalate, attachments) | `app/Actions/Tickets` |
 | Company sign-up | `app/Actions/Organizations/CreateOrganization.php` |
-| Social sign-in | `app/Actions/Auth`, `app/Services/Auth` |
+| Social sign-in | `app/Actions/Auth/LoginWithSocialAccount.php`, `app/Services/Auth` |
+| Single sign-on (OIDC discovery, Socialite provider, account linking) | `app/Actions/Auth/LoginWithSso.php`, `app/Services/Auth/Oidc`, `app/Http/Controllers/Auth/SsoController.php` |
 | SLA calendars, pausing, breach monitor | `app/Services/Sla` |
 | Workflow engine | `app/Services/Workflows/WorkflowEngine.php` |
-| Projects, milestones and tasks | `app/Models/Project.php`, `app/Policies/ProjectPolicy.php`, `app/Http/Controllers/Project*`, `Task*`, `MilestoneController.php` |
-| Reports | `app/Services/Reports/HelpDeskReport.php` |
+| Projects, milestones and tasks | `app/Models/Project.php`, `app/Models/Task.php`, `app/Policies/ProjectPolicy.php`, `app/Http/Controllers/Project*`, `Task*`, `MilestoneController.php` |
+| Excel template and import | `app/Services/Projects/ProjectSpreadsheet.php`, `app/Actions/Projects/ImportProjectSpreadsheet.php` |
+| Help desk reports | `app/Services/Reports/HelpDeskReport.php` |
+| Project reports (burndown, velocity, forecast, workload) | `app/Services/Reports/ProjectReport.php` |
+| Bulk ticket changes | `app/Http/Controllers/TicketBulkUpdateController.php`, which applies each change through `UpdateTicket` |
 | Ticket changes (keeps SLA, activity log and notifications in sync) | `app/Services/TicketUpdater.php` |
 | Permissions, plans, templates, ticket, project and task statuses | `app/Enums` |
 
@@ -319,7 +344,7 @@ Changes made by a workflow never trigger other workflows, so rules cannot loop.
 - **Storage:** the application timezone stays `UTC`; every timestamp in the database is UTC.
 - **Display:** [`DisplayTimezone`](app/Support/DisplayTimezone.php) holds the viewer's zone (their own, else their company's). Views convert dates with the `forViewer()` Carbon macro, for example `$ticket->created_at->forViewer()->translatedFormat('j M Y, H:i')`.
 - **SLA business hours** such as 09:00–17:00 are read in the company's time zone.
-- **Reports** treat date ranges as whole local days and group the daily chart by local date.
+- **Reports** treat date ranges as whole local days and group the daily chart by local date. Project burndowns and velocity count days and weeks (Monday first) in the viewer's time zone.
 - **The API** returns ISO-8601 UTC timestamps.
 
 ### Permissions
@@ -375,13 +400,13 @@ Add a new language in three steps:
 2. Add `lang/<code>.json`.
 3. Add `lang/<code>/*.php`.
 
-A test fails if any `__()` string in the views or app code has no Khmer translation.
+A test fails if any `__()` string in the views or app code has no Khmer translation. Strings built from variables, such as Excel sheet names and column headers, are not detected, so add those by hand.
 
 ---
 
 ## Testing
 
-Tests run against the PostgreSQL database `it_help_desk_testing` (see `phpunit.xml`). Every test runs inside a fresh company on the Enterprise plan.
+Tests run against the PostgreSQL database `it_help_desk_testing` (see `phpunit.xml`). Every test runs inside a fresh company on the Enterprise plan. SSO tests fake the identity provider with `Http::fake()` and never touch the network. Import tests build real `.xlsx` files from the template.
 
 ```bash
 php artisan test --compact                               # full suite
@@ -407,10 +432,16 @@ vendor/bin/pint
 - [x] Departments and agent teams (team queues, routing, team reports)
 - [x] Local time zones
 - [x] Projects, milestones and Kanban task boards linked to tickets
+- [x] Story points, planned and remaining hours, burndown, velocity and workload reports
+- [x] Excel template import for projects, milestones and tasks
+- [x] Bulk ticket actions and quick views
+- [x] Enterprise SSO over OpenID Connect (Keycloak, Entra ID, Okta, in-house IAM)
+- [ ] Git integration (link branches, commits and pull requests to tasks)
+- [ ] Task change history timeline
+- [ ] SAML 2.0, SSO group-to-role mapping, enforced SSO
+- [ ] Password reset
 - [ ] Audit log and full data export
 - [ ] Email to ticket and knowledge base
-- [x] Enterprise SSO over OpenID Connect (Keycloak, Entra ID, Okta, in-house IAM)
-- [ ] SAML 2.0, SSO group-to-role mapping, enforced SSO
 - [ ] Online billing for plans
 
 ---

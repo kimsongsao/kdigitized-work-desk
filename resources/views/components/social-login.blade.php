@@ -1,4 +1,4 @@
-@props(['action' => 'login'])
+@props(['action' => 'login', 'divider' => true])
 
 @php($providers = App\Enums\SocialProvider::enabled())
 
@@ -25,7 +25,9 @@
         @endforeach
     </div>
 
-    <div class="hr-text my-4 text-secondary">{{ $action === 'register' ? __('or sign up with email') : __('or log in with email') }}</div>
+    @if ($divider)
+        <div class="hr-text my-4 text-secondary">{{ $action === 'register' ? __('or sign up with email') : __('or log in with email') }}</div>
+    @endif
 
     @if (in_array(App\Enums\SocialProvider::Telegram, $providers, true))
         @push('scripts')

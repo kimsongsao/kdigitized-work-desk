@@ -168,7 +168,7 @@ test('a work email finds its company', function () {
 });
 
 test('the login page offers single sign-on', function () {
-    $this->get(route('login'))->assertOk()->assertSee('Sign in with SSO');
+    $this->get(route('login'))->assertOk()->assertSee('Company single sign-on (SSO)');
     $this->get(route('sso.create'))->assertOk()->assertSee('Work email');
 });
 
