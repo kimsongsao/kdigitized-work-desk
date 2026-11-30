@@ -273,7 +273,7 @@ Issuer URLs must be public HTTPS addresses, because the server fetches them. For
 | `HELPDESK_DEFAULT_ROLE` | `requester` | Role given to people who sign up themselves |
 | `HELPDESK_TIMEZONE` | `Asia/Phnom_Penh` | Time zone for new companies until they choose their own |
 | `HELPDESK_ATTACHMENTS_DISK` | `local` | Private disk for attachments |
-| `TRUSTED_PROXIES` | — | IP addresses (comma separated) of a load balancer or reverse proxy in front of the app, or `*`. Its `X-Forwarded-*` headers are trusted, so links use `https://` |
+| `TRUSTED_PROXIES` | — | Who may send `X-Forwarded-*` headers, so links use `https://` and visitors' real IPs are known: `cloudflare` (Cloudflare's IP ranges), IP addresses or ranges of your own proxy (comma separated, combinable with `cloudflare`), or `*` for anyone (only when the app is reachable solely through a tunnel) |
 | `HELPDESK_SSO_ALLOW_PRIVATE_NETWORK` | `false` | Allow SSO identity providers on private addresses and plain HTTP. Only for self-hosted installs whose Keycloak or IAM is on the internal network |
 
 ### Mail and queues
@@ -357,9 +357,38 @@ docker compose exec app php artisan db:seed --force
 - **Behind a load balancer or reverse proxy** that handles HTTPS: set `TRUSTED_PROXIES` to its IP address. The app then trusts its `X-Forwarded-*` headers and builds `https://` links.
 - With plain HTTP only (for a quick internal test), set `SESSION_SECURE_COOKIE=false`, or logins won't stick. Dictation and voice notes need HTTPS.
 
-### Cloudflare Tunnel (e.g. `workdesk-demo.kdigitized.com`)
+### Cloudflare (e.g. `workdesk-demo.kdigitized.com`)
 
-The tunnel connects out from the server to Cloudflare. Cloudflare then serves the site over HTTPS on your domain. The server needs no public IP and no open ports, which suits an on-prem VM behind a firewall.
+There are two ways to put the site behind Cloudflare. In both, visitors get HTTPS on your domain from Cloudflare.
+
+| | Proxied DNS record | Cloudflare Tunnel |
+|---|---|---|
+| Needs Zero Trust | No | Yes (the free plan is enough) |
+| Server needs | A public IP, or port 443 forwarded to it | Only outbound internet; no open ports |
+| HTTPS to the server | Cloudflare Origin Certificate in Nginx | Not needed; the tunnel is already encrypted |
+
+#### Option A: proxied DNS record (no Zero Trust)
+
+1. **DNS:** in **DNS → Records**, add an `A` record named `workdesk-demo` pointing at the server's public IP, with the orange cloud (**Proxied**) on. If the VM sits behind a router or firewall, forward TCP port 443 to it.
+2. **Certificate:** in **SSL/TLS → Origin Server**, choose **Create certificate**, keep the defaults (RSA, `*.kdigitized.com` and `kdigitized.com`, 15 years) and create it. Save the certificate as `docker/nginx/certs/server.crt` and the private key as `docker/nginx/certs/server.key`. Browsers don't trust this certificate directly, which is fine: only Cloudflare connects to the server.
+3. **Encryption mode:** in **SSL/TLS → Overview**, set the mode to **Full (strict)**. In **SSL/TLS → Edge Certificates**, turn on **Always Use HTTPS**.
+4. **Only accept Cloudflare** (recommended): in **SSL/TLS → Origin Server**, turn on **Authenticated Origin Pulls**. Download Cloudflare's origin-pull CA certificate (linked from that page's documentation as `authenticated_origin_pull_ca.pem`) and save it as `docker/nginx/certs/origin-pull-ca.pem`. Nginx then refuses HTTPS connections that don't come from Cloudflare, so nobody can bypass Cloudflare by using the server's IP. The `web` log shows *Authenticated Origin Pulls on* when it's active.
+5. **`.env`:**
+
+   ```dotenv
+   APP_URL=https://workdesk-demo.kdigitized.com
+   SERVER_NAME=workdesk-demo.kdigitized.com
+   # Trust only Cloudflare's published IP ranges for X-Forwarded-* headers.
+   TRUSTED_PROXIES=cloudflare
+   ```
+
+6. Run `docker compose up -d` (or `docker compose restart web` if it is already running).
+
+`TRUSTED_PROXIES=cloudflare` trusts only [Cloudflare's IP ranges](https://www.cloudflare.com/ips/), which are listed in [`app/Support/TrustedProxies.php`](app/Support/TrustedProxies.php). The app then sees each visitor's real IP address and builds `https://` links. Don't use `*` here: the server is reachable from the internet, and anyone could fake the headers. You can combine values, for example `cloudflare,10.0.0.5`.
+
+#### Option B: Cloudflare Tunnel
+
+The tunnel connects out from the server to Cloudflare, so the server needs no public IP and no open ports. That suits an on-prem VM behind a firewall.
 
 1. In the Cloudflare dashboard, go to **Zero Trust → Networks → Tunnels** and choose **Create a tunnel → Cloudflared**. Name it (e.g. `workdesk-demo`) and copy the token from the install command.
 2. Add a **public hostname**: subdomain `workdesk-demo`, domain `kdigitized.com`, service type **HTTP**, URL `web:80`.
@@ -376,9 +405,9 @@ The tunnel connects out from the server to Cloudflare. Cloudflare then serves th
    ```
 
 4. Run `docker compose up -d`. `docker compose logs tunnel` should show *Registered tunnel connection*.
-5. Optionally, in **Speed → Optimization**, turn off **Rocket Loader** for this hostname. It rewrites the page's scripts and can break the light/dark theme switch.
-
 `TRUSTED_PROXIES=*` is safe here only because Nginx listens on `127.0.0.1`: no one can reach it except the tunnel. If you also publish Nginx's ports, set `TRUSTED_PROXIES` to specific addresses instead.
+
+**With either option**, you can turn off **Rocket Loader** (**Speed → Optimization**) for this hostname. It rewrites the page's scripts and can break the light/dark theme switch.
 
 ### Updating
 
