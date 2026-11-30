@@ -19,3 +19,7 @@ if [ "$template" = /etc/nginx/workdesk/https.conf ] && [ -f /etc/nginx/certs/ori
     sed -i 's|#ORIGIN_PULL#|ssl_client_certificate /etc/nginx/certs/origin-pull-ca.pem;\n    ssl_verify_client on;|' /etc/nginx/conf.d/workdesk.conf
     echo "workdesk: Cloudflare Authenticated Origin Pulls on, HTTPS only accepts Cloudflare"
 fi
+
+# Pick up renewed certificates (e.g. from Let's Encrypt) without a restart: reload every 6 hours.
+# Reloading is graceful; open connections are not dropped.
+( while sleep 21600; do nginx -s reload >/dev/null 2>&1 || true; done ) &

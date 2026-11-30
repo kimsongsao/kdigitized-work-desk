@@ -55,7 +55,7 @@ ENTRYPOINT ["workdesk-entrypoint"]
 CMD ["php-fpm"]
 
 FROM nginx:1.27-alpine AS web
-COPY docker/nginx/http.conf docker/nginx/https.conf docker/nginx/app.conf docker/nginx/php.conf /etc/nginx/workdesk/
+COPY docker/nginx/http.conf docker/nginx/https.conf docker/nginx/app.conf docker/nginx/php.conf docker/nginx/acme.conf /etc/nginx/workdesk/
 COPY docker/nginx/select-config.sh /docker-entrypoint.d/40-workdesk-config.sh
 COPY --from=app /var/www/html/public /var/www/html/public
 RUN chmod +x /docker-entrypoint.d/40-workdesk-config.sh \

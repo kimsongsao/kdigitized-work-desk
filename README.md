@@ -353,9 +353,42 @@ docker compose exec app php artisan db:seed --force
 
 ### HTTPS
 
+- **Let's Encrypt:** free certificates, renewed automatically. See [Let's Encrypt](#lets-encrypt) below.
 - **Your own certificate:** put `server.crt` (with the full chain) and `server.key` in `docker/nginx/certs/` and run `docker compose restart web`. Nginx then serves HTTPS on port 443, redirects HTTP to HTTPS and sends HSTS. Without a certificate it serves plain HTTP on port 80.
 - **Behind a load balancer or reverse proxy** that handles HTTPS: set `TRUSTED_PROXIES` to its IP address. The app then trusts its `X-Forwarded-*` headers and builds `https://` links.
 - With plain HTTP only (for a quick internal test), set `SESSION_SECURE_COOKIE=false`, or logins won't stick. Dictation and voice notes need HTTPS.
+
+### Let's Encrypt
+
+The optional `certbot` service gets a free certificate from Let's Encrypt, installs it for Nginx and renews it automatically. It checks twice a day and renews 30 days before expiry, and Nginx reloads every 6 hours to pick up the new certificate.
+
+Let's Encrypt must check that you control the domain. There are two ways:
+
+| Check | Use it when | Set in `.env` |
+|---|---|---|
+| **DNS check through Cloudflare** (recommended) | The domain's DNS is on Cloudflare. Works without a public IP and with the orange cloud on or off | `CLOUDFLARE_API_TOKEN` |
+| **HTTP check** | Any DNS provider, and port 80 of the server is reachable from the internet | nothing extra |
+
+1. For the DNS check, create a token in Cloudflare under **My Profile → API Tokens → Create Token → Edit zone DNS**, limited to the `kdigitized.com` zone.
+2. Set in `.env`:
+
+   ```dotenv
+   LETSENCRYPT_DOMAIN=workdesk-demo.kdigitized.com
+   LETSENCRYPT_EMAIL=it@kdigitized.com        # expiry warnings go here
+   CLOUDFLARE_API_TOKEN=<token from step 1>   # leave empty for the HTTP check
+   ```
+
+   To try it out first, set `LETSENCRYPT_STAGING=1`: Let's Encrypt's test servers issue certificates browsers don't trust, but have generous rate limits. Set it back to `0` and run the script again for a real certificate.
+
+3. Get the first certificate and switch Nginx to HTTPS:
+
+   ```bash
+   ./docker/letsencrypt.sh
+   ```
+
+4. Add `letsencrypt` to `COMPOSE_PROFILES` in `.env` (e.g. `COMPOSE_PROFILES=letsencrypt`) so renewal keeps running after every `docker compose up -d`. Renewals are logged by `docker compose logs certbot`.
+
+Behind Cloudflare's proxy with **Always Use HTTPS**, the HTTP check can fail before the first certificate exists, so use the DNS check there.
 
 ### Cloudflare (e.g. `workdesk-demo.kdigitized.com`)
 
@@ -370,7 +403,7 @@ There are two ways to put the site behind Cloudflare. In both, visitors get HTTP
 #### Option A: proxied DNS record (no Zero Trust)
 
 1. **DNS:** in **DNS → Records**, add an `A` record named `workdesk-demo` pointing at the server's public IP, with the orange cloud (**Proxied**) on. If the VM sits behind a router or firewall, forward TCP port 443 to it.
-2. **Certificate:** in **SSL/TLS → Origin Server**, choose **Create certificate**, keep the defaults (RSA, `*.kdigitized.com` and `kdigitized.com`, 15 years) and create it. Save the certificate as `docker/nginx/certs/server.crt` and the private key as `docker/nginx/certs/server.key`. Browsers don't trust this certificate directly, which is fine: only Cloudflare connects to the server.
+2. **Certificate:** in **SSL/TLS → Origin Server**, choose **Create certificate**, keep the defaults (RSA, `*.kdigitized.com` and `kdigitized.com`, 15 years) and create it. Save the certificate as `docker/nginx/certs/server.crt` and the private key as `docker/nginx/certs/server.key`. Browsers don't trust this certificate directly, which is fine: only Cloudflare connects to the server. A [Let's Encrypt](#lets-encrypt) certificate works here too, and also lets you turn the orange cloud off later.
 3. **Encryption mode:** in **SSL/TLS → Overview**, set the mode to **Full (strict)**. In **SSL/TLS → Edge Certificates**, turn on **Always Use HTTPS**.
 4. **Only accept Cloudflare** (recommended): in **SSL/TLS → Origin Server**, turn on **Authenticated Origin Pulls**. Download Cloudflare's origin-pull CA certificate (linked from that page's documentation as `authenticated_origin_pull_ca.pem`) and save it as `docker/nginx/certs/origin-pull-ca.pem`. Nginx then refuses HTTPS connections that don't come from Cloudflare, so nobody can bypass Cloudflare by using the server's IP. The `web` log shows *Authenticated Origin Pulls on* when it's active.
 5. **`.env`:**

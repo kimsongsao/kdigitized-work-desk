@@ -74,6 +74,7 @@ services:
     volumes:
       - storage:/var/www/html/storage:ro
       - ./docker/nginx/certs:/etc/nginx/certs:ro
+      - certbot-webroot:/var/www/certbot:ro
     depends_on:
       app:
         condition: service_healthy
@@ -90,6 +91,25 @@ services:
       - web
     restart: unless-stopped
     profiles: [tunnel]
+
+  # Optional: Let's Encrypt certificates, renewed automatically. Get the first one with ./docker/letsencrypt.sh,
+  # then add "letsencrypt" to COMPOSE_PROFILES in .env.
+  certbot:
+    image: certbot/dns-cloudflare:${CERTBOT_VERSION:-v5.10.0}
+    entrypoint: ["/bin/sh", "/opt/workdesk/certbot.sh"]
+    command: ["renew"]
+    environment:
+      LETSENCRYPT_DOMAIN: ${LETSENCRYPT_DOMAIN:-}
+      LETSENCRYPT_EMAIL: ${LETSENCRYPT_EMAIL:-}
+      LETSENCRYPT_STAGING: ${LETSENCRYPT_STAGING:-0}
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
+    volumes:
+      - letsencrypt:/etc/letsencrypt
+      - certbot-webroot:/var/www/certbot
+      - ./docker/nginx/certs:/etc/nginx/certs
+      - ./docker/certbot:/opt/workdesk:ro
+    restart: unless-stopped
+    profiles: [letsencrypt]
 
   postgres:
     image: postgres:17-alpine
@@ -110,3 +130,5 @@ services:
 volumes:
   pgdata:
   storage:
+  letsencrypt:
+  certbot-webroot:
