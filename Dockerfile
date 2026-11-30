@@ -34,8 +34,9 @@ FROM php:${PHP_VERSION}-fpm-alpine AS app
 ARG COMPOSER_DEV=0
 
 COPY --from=mlocati/php-extension-installer:2 /usr/bin/install-php-extensions /usr/local/bin/
-RUN install-php-extensions pdo_pgsql gd intl zip opcache pcntl bcmath \
-    && apk add --no-cache postgresql-client tzdata
+# PHP ships its own time zone data, and the entrypoint waits for the database with PHP itself,
+# so no extra Alpine packages are needed.
+RUN install-php-extensions pdo_pgsql gd intl zip opcache pcntl bcmath
 
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 COPY docker/php/php.ini /usr/local/etc/php/conf.d/zz-workdesk.ini

@@ -18,7 +18,10 @@ if [ -z "$APP_KEY" ]; then
 fi
 
 echo "Waiting for the database at ${DB_HOST}:${DB_PORT:-5432}..."
-until pg_isready -h "$DB_HOST" -p "${DB_PORT:-5432}" -U "$DB_USERNAME" -q; do
+until php -r '
+    $dsn = sprintf("pgsql:host=%s;port=%s;dbname=%s", getenv("DB_HOST"), getenv("DB_PORT") ?: 5432, getenv("DB_DATABASE"));
+    try { new PDO($dsn, getenv("DB_USERNAME"), getenv("DB_PASSWORD"), [PDO::ATTR_TIMEOUT => 3]); } catch (Throwable $e) { exit(1); }
+' 2>/dev/null; do
     sleep 2
 done
 
