@@ -18,6 +18,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Behind a load balancer or reverse proxy, trust its X-Forwarded-* headers so links use https.
+        // Read from the environment because configuration is not loaded yet at this point.
+        if (filled($proxies = env('TRUSTED_PROXIES'))) {
+            $middleware->trustProxies(at: $proxies === '*' ? '*' : array_map(trim(...), explode(',', $proxies)));
+        }
+
         $middleware->web(append: [SetLocale::class]);
         $middleware->api(append: [SetLocale::class]);
 

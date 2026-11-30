@@ -1,0 +1,112 @@
+# WorkDesk on a single server: Nginx, the PHP app, a queue worker, the scheduler and PostgreSQL.
+#
+#   cp .env.docker.example .env      # then fill in APP_KEY, APP_URL, DB_PASSWORD, mail…
+#   docker compose up -d --build
+#
+# See README.md → "Deploy with Docker (on-prem)".
+
+x-app: &app
+  image: workdesk-app:${IMAGE_TAG:-latest}
+  # Built once by the app service; the queue and scheduler run the same image.
+  pull_policy: never
+  env_file: ${WORKDESK_ENV_FILE:-.env}
+  volumes:
+    - storage:/var/www/html/storage
+  depends_on:
+    postgres:
+      condition: service_healthy
+  restart: unless-stopped
+
+x-database: &database
+  DB_CONNECTION: pgsql
+  DB_HOST: postgres
+  DB_PORT: 5432
+
+services:
+  # PHP-FPM for web requests. Runs the database migrations when it starts.
+  app:
+    <<: *app
+    build:
+      context: .
+      target: app
+      args:
+        COMPOSER_DEV: ${COMPOSER_DEV:-0}
+    pull_policy: build
+    environment:
+      <<: *database
+      CONTAINER_ROLE: app
+    healthcheck:
+      test: ["CMD-SHELL", "php -r 'exit(@fsockopen(\"127.0.0.1\", 9000) ? 0 : 1);'"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+
+  # Sends notifications and emails.
+  queue:
+    <<: *app
+    environment:
+      <<: *database
+      CONTAINER_ROLE: queue
+    stop_grace_period: 60s
+
+  # Runs scheduled tasks, such as the SLA breach check every minute.
+  scheduler:
+    <<: *app
+    environment:
+      <<: *database
+      CONTAINER_ROLE: scheduler
+
+  # Nginx: the only service with ports open to the network.
+  web:
+    image: workdesk-web:${IMAGE_TAG:-latest}
+    pull_policy: build
+    build:
+      context: .
+      target: web
+      args:
+        COMPOSER_DEV: ${COMPOSER_DEV:-0}
+    environment:
+      SERVER_NAME: ${SERVER_NAME:-_}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - storage:/var/www/html/storage:ro
+      - ./docker/nginx/certs:/etc/nginx/certs:ro
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Optional: publish the site through a Cloudflare Tunnel, so the server needs no open ports.
+  # Enable with COMPOSE_PROFILES=tunnel and CLOUDFLARE_TUNNEL_TOKEN in .env.
+  tunnel:
+    image: cloudflare/cloudflared:${CLOUDFLARED_VERSION:-2026.11.2}
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      - web
+    restart: unless-stopped
+    profiles: [tunnel]
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-workdesk}
+      POSTGRES_USER: ${DB_USERNAME:-workdesk}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      TZ: UTC
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  storage:

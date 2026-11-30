@@ -2,7 +2,10 @@
 
 use App\Http\Controllers\Api\V1\AuthTokenController;
 use App\Http\Controllers\Api\V1\CategoryController;
+use App\Http\Controllers\Api\V1\ProjectController;
 use App\Http\Controllers\Api\V1\ReportController;
+use App\Http\Controllers\Api\V1\TaskCommentController;
+use App\Http\Controllers\Api\V1\TaskController;
 use App\Http\Controllers\Api\V1\TeamController;
 use App\Http\Controllers\Api\V1\TicketActivityController;
 use App\Http\Controllers\Api\V1\TicketCommentController;
@@ -28,6 +31,13 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
 
         Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
         Route::get('/teams', [TeamController::class, 'index'])->middleware('feature:teams')->name('teams.index');
+        Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');
+        Route::get('/projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
+        Route::get('/me/tasks', [TaskController::class, 'mine'])->name('tasks.mine');
+        Route::apiResource('projects.tasks', TaskController::class)->shallow();
+        Route::get('/tasks/{task}/comments', [TaskCommentController::class, 'index'])->name('tasks.comments.index');
+        Route::post('/tasks/{task}/comments', [TaskCommentController::class, 'store'])->name('tasks.comments.store');
+
         Route::get('/reports/summary', [ReportController::class, 'show'])->middleware('can:reports.view')->name('reports.summary');
     });
 });

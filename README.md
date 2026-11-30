@@ -15,6 +15,7 @@ Built by [Kdigitized Solutions](https://kdigitized.com).
 - [Demo accounts](#demo-accounts)
 - [Configuration](#configuration)
 - [Running in production](#running-in-production)
+- [Deploy with Docker (on-prem)](#deploy-with-docker-on-prem)
 - [Architecture](#architecture)
 - [REST API](#rest-api)
 - [Localization](#localization)
@@ -272,6 +273,7 @@ Issuer URLs must be public HTTPS addresses, because the server fetches them. For
 | `HELPDESK_DEFAULT_ROLE` | `requester` | Role given to people who sign up themselves |
 | `HELPDESK_TIMEZONE` | `Asia/Phnom_Penh` | Time zone for new companies until they choose their own |
 | `HELPDESK_ATTACHMENTS_DISK` | `local` | Private disk for attachments |
+| `TRUSTED_PROXIES` | — | IP addresses (comma separated) of a load balancer or reverse proxy in front of the app, or `*`. Its `X-Forwarded-*` headers are trusted, so links use `https://` |
 | `HELPDESK_SSO_ALLOW_PRIVATE_NETWORK` | `false` | Allow SSO identity providers on private addresses and plain HTTP. Only for self-hosted installs whose Keycloak or IAM is on the internal network |
 
 ### Mail and queues
@@ -303,6 +305,123 @@ php artisan queue:work --tries=3       # notifications
   ```bash
   php artisan tinker --execute 'App\Models\User::withoutGlobalScopes()->where("email", "you@company.com")->update(["is_platform_admin" => true]);'
   ```
+
+---
+
+## Deploy with Docker (on-prem)
+
+The repository includes a Docker setup for a single Linux server or VM. It runs five containers from [`compose.yaml`](compose.yaml):
+
+| Service | What it does |
+|---|---|
+| `web` | Nginx: serves CSS, JS and profile photos, and passes everything else to the app. The only service with open ports |
+| `app` | PHP-FPM with WorkDesk. Runs the database migrations each time it starts |
+| `queue` | The queue worker that sends notifications and emails |
+| `scheduler` | Runs scheduled tasks, such as the SLA breach check every minute |
+| `postgres` | PostgreSQL 17. Not reachable from outside Docker |
+| `tunnel` | Optional: a Cloudflare Tunnel, so the server needs no open ports (see below) |
+
+The `app`, `queue` and `scheduler` services run the same image and share one storage volume for attachments, voice notes and profile photos. The database lives in the `pgdata` volume.
+
+### Requirements
+
+- A Linux server with Docker Engine 24+ and the Compose plugin. 2 CPU cores and 4 GB RAM are enough for a small company.
+- Outbound internet access while building the images (to fetch packages and fonts).
+
+### First install
+
+```bash
+git clone https://github.com/kimsongsao/kdigitized-work-desk.git /opt/workdesk
+cd /opt/workdesk
+
+cp .env.docker.example .env
+# Edit .env: APP_URL, DB_PASSWORD (e.g. `openssl rand -hex 24`), mail settings, SERVER_NAME
+
+docker compose build
+docker compose run --rm --no-deps --entrypoint php app artisan key:generate --show
+# Paste the printed key into APP_KEY in .env
+
+docker compose up -d
+docker compose ps          # every service should be "Up"; app shows "(healthy)"
+```
+
+Then create the first company by opening the site and choosing **Create a workspace for your company**. For a demo server, load the sample companies and projects instead. This needs `COMPOSER_DEV=1` in `.env` before building, because the seeder uses Faker:
+
+```bash
+docker compose exec app php artisan db:seed --force
+```
+
+### HTTPS
+
+- **Your own certificate:** put `server.crt` (with the full chain) and `server.key` in `docker/nginx/certs/` and run `docker compose restart web`. Nginx then serves HTTPS on port 443, redirects HTTP to HTTPS and sends HSTS. Without a certificate it serves plain HTTP on port 80.
+- **Behind a load balancer or reverse proxy** that handles HTTPS: set `TRUSTED_PROXIES` to its IP address. The app then trusts its `X-Forwarded-*` headers and builds `https://` links.
+- With plain HTTP only (for a quick internal test), set `SESSION_SECURE_COOKIE=false`, or logins won't stick. Dictation and voice notes need HTTPS.
+
+### Cloudflare Tunnel (e.g. `workdesk-demo.kdigitized.com`)
+
+The tunnel connects out from the server to Cloudflare. Cloudflare then serves the site over HTTPS on your domain. The server needs no public IP and no open ports, which suits an on-prem VM behind a firewall.
+
+1. In the Cloudflare dashboard, go to **Zero Trust → Networks → Tunnels** and choose **Create a tunnel → Cloudflared**. Name it (e.g. `workdesk-demo`) and copy the token from the install command.
+2. Add a **public hostname**: subdomain `workdesk-demo`, domain `kdigitized.com`, service type **HTTP**, URL `web:80`.
+3. Set these in `.env`:
+
+   ```dotenv
+   APP_URL=https://workdesk-demo.kdigitized.com
+   COMPOSE_PROFILES=tunnel
+   CLOUDFLARE_TUNNEL_TOKEN=<token from step 1>
+   TRUSTED_PROXIES=*
+   # Keep Nginx off the network; only the tunnel talks to it.
+   HTTP_PORT=127.0.0.1:8080
+   HTTPS_PORT=127.0.0.1:8443
+   ```
+
+4. Run `docker compose up -d`. `docker compose logs tunnel` should show *Registered tunnel connection*.
+5. Optionally, in **Speed → Optimization**, turn off **Rocket Loader** for this hostname. It rewrites the page's scripts and can break the light/dark theme switch.
+
+`TRUSTED_PROXIES=*` is safe here only because Nginx listens on `127.0.0.1`: no one can reach it except the tunnel. If you also publish Nginx's ports, set `TRUSTED_PROXIES` to specific addresses instead.
+
+### Updating
+
+```bash
+./docker/deploy.sh
+```
+
+This pulls the latest code, rebuilds the images, restarts the containers (new migrations run automatically) and removes old images.
+
+### Backups
+
+```bash
+./docker/backup.sh               # writes backups/workdesk-<date>.sql.gz and .storage.tar.gz
+./docker/backup.sh /mnt/backups  # or another folder
+```
+
+Schedule it with cron, and copy the files off the server:
+
+```cron
+0 2 * * * cd /opt/workdesk && ./docker/backup.sh >> /var/log/workdesk-backup.log 2>&1
+```
+
+To restore a backup (this replaces everything in the database):
+
+```bash
+docker compose stop web app queue scheduler
+docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"'
+gunzip -c backups/workdesk-<date>.sql.gz | docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+docker compose up -d
+docker compose exec -T app tar -xzf - -C /var/www/html/storage < backups/workdesk-<date>.storage.tar.gz
+```
+
+Keep a copy of `.env` too: `APP_KEY` encrypts sessions and SSO client secrets, and a restored database can't be read without it.
+
+### Everyday commands
+
+```bash
+docker compose logs -f app queue scheduler    # follow the logs
+docker compose exec app php artisan about     # check the configuration
+docker compose exec app php artisan tinker    # needs COMPOSER_DEV=1
+docker compose restart queue                  # after changing mail settings
+docker compose down                           # stop (data is kept in the volumes)
+```
 
 ---
 
@@ -383,6 +502,13 @@ curl -X POST https://your-domain/api/v1/auth/token \
 | `GET` | `/categories` | |
 | `GET` | `/teams` | Requires a plan with teams |
 | `GET` | `/reports/summary` | `from`, `to` (`Y-m-d`, local days). Includes teams and agents. Requires `reports.view` |
+| `GET` | `/projects` | Projects you can see, with progress and task counts. `filter=open\|closed\|mine\|all` (default `open`), `search`, `per_page` |
+| `GET` | `/projects/{id}` | Includes owner, members, team and milestones with progress, plus your `abilities` (`work`, `update`) |
+| `GET` | `/projects/{id}/tasks` | Filters: `search`, `status`, `assignee=me\|unassigned\|{id}`, `milestone=none\|{id}`, `open`, `overdue`, `per_page` |
+| `POST` | `/projects/{id}/tasks` | `title`, `description`, `status`, `priority`, `assignee_id` (project members only), `milestone_id`, `due_date`, `story_points`, `planned_hours`, `remaining_hours`, `ticket` |
+| `GET` | `/me/tasks` | Tasks assigned to you across your projects. Same filters as above, without `assignee` and `milestone` |
+| `GET` / `PATCH` / `DELETE` | `/tasks/{id}` | Update takes the same fields as create. Remaining hours follow the status as on the web. Tasks of closed projects are read-only |
+| `GET` / `POST` | `/tasks/{id}/comments` | Task discussion |
 
 ---
 
@@ -442,6 +568,7 @@ vendor/bin/pint
 - [ ] Password reset
 - [ ] Audit log and full data export
 - [ ] Email to ticket and knowledge base
+- [x] Docker deployment for on-prem servers, with an optional Cloudflare Tunnel
 - [ ] Online billing for plans
 
 ---
