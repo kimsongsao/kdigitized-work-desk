@@ -4,6 +4,7 @@ use App\Http\Middleware\EnsurePlanFeature;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\IdentifyOrganization;
 use App\Http\Middleware\SetLocale;
+use App\Support\TrustedProxies;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -18,10 +19,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Behind a load balancer or reverse proxy, trust its X-Forwarded-* headers so links use https.
-        // Read from the environment because configuration is not loaded yet at this point.
-        if (filled($proxies = env('TRUSTED_PROXIES'))) {
-            $middleware->trustProxies(at: $proxies === '*' ? '*' : array_map(trim(...), explode(',', $proxies)));
+        // Behind Cloudflare, a load balancer or a reverse proxy, trust its X-Forwarded-* headers so links use
+        // https and the visitor's real IP is known. Read from the environment because configuration is not
+        // loaded yet at this point.
+        if (($proxies = TrustedProxies::parse(env('TRUSTED_PROXIES'))) !== null) {
+            $middleware->trustProxies(at: $proxies);
         }
 
         $middleware->web(append: [SetLocale::class]);

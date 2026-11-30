@@ -13,3 +13,9 @@ else
 fi
 
 envsubst '${SERVER_NAME}' < "$template" > /etc/nginx/conf.d/workdesk.conf
+
+# Cloudflare Authenticated Origin Pulls: only accept HTTPS connections that present Cloudflare's client certificate.
+if [ "$template" = /etc/nginx/workdesk/https.conf ] && [ -f /etc/nginx/certs/origin-pull-ca.pem ]; then
+    sed -i 's|#ORIGIN_PULL#|ssl_client_certificate /etc/nginx/certs/origin-pull-ca.pem;\n    ssl_verify_client on;|' /etc/nginx/conf.d/workdesk.conf
+    echo "workdesk: Cloudflare Authenticated Origin Pulls on, HTTPS only accepts Cloudflare"
+fi
