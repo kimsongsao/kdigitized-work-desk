@@ -204,7 +204,7 @@ Open <http://localhost:8000>.
 
 ## Demo accounts
 
-The seeder creates three companies. Every password is `password`.
+The seeder creates three companies. Every account gets the password in `DEMO_PASSWORD` (in `.env`). If it is empty, the seeder makes up a strong random password and prints it at the end.
 
 | Email | Company | Plan | Role |
 |---|---|---|---|

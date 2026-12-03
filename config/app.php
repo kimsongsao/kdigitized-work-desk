@@ -86,6 +86,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Demo Password
+    |--------------------------------------------------------------------------
+    |
+    | The password the database seeder gives every demo account. When it is
+    | empty, the seeder makes up a strong random one and prints it.
+    |
+    */
+
+    'demo_password' => env('DEMO_PASSWORD'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Encryption Key
     |--------------------------------------------------------------------------
     |

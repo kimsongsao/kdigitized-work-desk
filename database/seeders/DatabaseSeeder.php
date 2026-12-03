@@ -20,9 +20,16 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
+    /**
+     * The password every demo account gets: DEMO_PASSWORD, or a random one printed at the end.
+     */
+    private string $demoPassword;
+
     public function __construct(
         private CreateOrganization $createOrganization,
         private CreateTicket $createTicket,
@@ -36,11 +43,14 @@ class DatabaseSeeder extends Seeder
      */
     public function run(SlaBreachMonitor $slaMonitor): void
     {
+        $this->demoPassword = config('app.demo_password') ?: Str::password(16);
+        $lastExistingUserId = User::query()->withoutGlobalScopes()->max('id') ?? 0;
+
         $platformAdmin = $this->createOrganization->handle([
             'company_name' => 'Kdigitized Solutions',
             'name' => 'Platform Admin',
             'email' => 'platform@example.com',
-            'password' => 'password',
+            'password' => $this->demoPassword,
         ], Plan::Enterprise);
         $platformAdmin->forceFill(['is_platform_admin' => true])->save();
 
@@ -48,6 +58,12 @@ class DatabaseSeeder extends Seeder
         $this->seedSmallBusiness();
 
         $slaMonitor->run();
+
+        User::query()->withoutGlobalScopes()
+            ->where('id', '>', $lastExistingUserId)
+            ->update(['password' => Hash::make($this->demoPassword)]);
+
+        $this->command?->info("Demo accounts password: {$this->demoPassword}");
     }
 
     /**
@@ -59,7 +75,7 @@ class DatabaseSeeder extends Seeder
             'company_name' => 'Acme Corporation',
             'name' => 'Admin User',
             'email' => 'admin@example.com',
-            'password' => 'password',
+            'password' => $this->demoPassword,
         ], Plan::Enterprise, template: HelpDeskTemplate::ItSupport);
 
         $this->tenancy->runAs($admin->organization, function () use ($admin): void {
@@ -107,7 +123,7 @@ class DatabaseSeeder extends Seeder
             'company_name' => 'Sunrise Café',
             'name' => 'Dara Owner',
             'email' => 'cafe@example.com',
-            'password' => 'password',
+            'password' => $this->demoPassword,
         ], Plan::Free, template: HelpDeskTemplate::CustomerService);
 
         $this->tenancy->runAs($owner->organization, function () use ($owner): void {
